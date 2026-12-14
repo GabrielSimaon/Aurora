@@ -1,34 +1,9 @@
 {
   "name": "aurora-midi",
   "productName": "Aurora MIDI",
-  "version": "0.15.2",
+  "version": "0.15.7",
   "description": "Player MIDI e karaoke para Windows",
   "main": "main.cjs",
   "author": "Gabriel Simão",
-  "license": "MIT",
-  "scripts": {
-    "build:portable": "node dev-tools/build-portable.cjs",
-    "test:portable": "node dev-tests/test-portable.cjs",
-    "test": "node tests.cjs && node tests-v2.cjs && node tests-v3.cjs",
-    "start": "electron .",
-    "test:ui": "node dev-tests/test-dom.cjs && node dev-tests/test-v2-ui.cjs && node dev-tests/test-v3-ui.cjs && node dev-tests/test-panels.cjs && node dev-tests/test-desktop.cjs",
-    "test:v04": "node dev-tests/test-v04-performance.cjs && node dev-tests/test-desktop.cjs && node dev-tests/test-v04-browser.cjs",
-    "test:v05": "node dev-tests/test-v05-dock.cjs && node dev-tests/test-desktop.cjs && node dev-tests/test-v05-browser.cjs",
-    "test:v06": "node dev-tests/test-v04-performance.cjs && node dev-tests/test-v06-shutdown.cjs && node dev-tests/test-desktop.cjs && node dev-tests/test-v06-browser.cjs",
-    "test:v07": "node dev-tests/test-v04-performance.cjs && node dev-tests/test-desktop.cjs && node dev-tests/test-v06-shutdown.cjs && node dev-tests/test-v07-launch.cjs && node dev-tests/test-v07-browser.cjs && node dev-tests/test-v07-open-with-browser.cjs",
-    "test:v08": "node dev-tests/test-v08-transition.cjs && node dev-tests/test-v08-browser.cjs",
-    "test:continuity": "node dev-tests/test-playback-continuity.cjs",
-    "test:windows": "node dev-tests/test-window-stability.cjs && node dev-tests/test-window-stability-browser.cjs",
-    "test:transport": "node dev-tests/test-native-transport.cjs && powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File dev-tests/test-native-timeline.ps1 && node dev-tests/test-native-health.cjs && node dev-tests/test-native-bridge.cjs && node dev-tests/test-transport-settings-browser.cjs",
-    "test:karaoke": "node dev-tests/test-karaoke-cues.cjs && node dev-tests/test-karaoke-cues-browser.cjs",
-    "test:workspace": "node dev-tests/test-v013-desktop.cjs && node dev-tests/test-v013-workspace-browser.cjs",
-    "test:v014": "node dev-tests/test-v08-transition.cjs && node dev-tests/test-v014-ui.cjs",
-    "test:leve": "node dev-tests/test-vpl-large.cjs && node dev-tests/test-v04-performance.cjs && node dev-tests/test-fill-orphans.cjs && node dev-tests/test-v05-dock.cjs && node dev-tests/test-panels.cjs && node dev-tests/test-v013-desktop.cjs && node dev-tests/test-v013-workspace-browser.cjs && node dev-tests/test-v014-ui.cjs && node dev-tests/test-light-browser.cjs && node dev-tests/test-window-stability-browser.cjs && node dev-tests/test-playback-continuity.cjs && node dev-tests/test-v08-transition.cjs && node dev-tests/test-karaoke-cues.cjs && node dev-tests/test-karaoke-cues-browser.cjs"
-  },
-  "devDependencies": {
-    "electron": "45.4.1",
-    "jsdom": "31.0.1",
-    "fake-indexeddb": "6.2.8",
-    "playwright": "^1.56.0"
-  }
+  "license": "MIT"
 }

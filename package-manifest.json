@@ -1,0 +1,406 @@
+{
+  "version": "0.15.7",
+  "maxBytes": 500000000,
+  "locales": [
+    "en-US.pak",
+    "pt-BR.pak",
+    "pt-PT.pak"
+  ],
+  "files": [
+    {
+      "file": "AuroraMIDI.exe",
+      "bytes": 250110464,
+      "sha256": "5ca24c08f45dc7e6c3d93785b5e6388008b3906bc51e5f87281e1264c07d42b9"
+    },
+    {
+      "file": "COMO_USAR.txt",
+      "bytes": 1493,
+      "sha256": "475441c3fe1829f01c7528a80b2bb0bf91d0ac104c51f16321c14f9965e00ca9"
+    },
+    {
+      "file": "LICENSE",
+      "bytes": 1096,
+      "sha256": "5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d"
+    },
+    {
+      "file": "LICENSES.chromium.html",
+      "bytes": 5705935,
+      "sha256": "7dac8267ac6da8d959cfe88f5f055b18a397f10230380b5329125e167bf5639b"
+    },
+    {
+      "file": "LICENSE_AURORA.txt",
+      "bytes": 1078,
+      "sha256": "ab4e823d53b45be70e7b80f5f763e35e09a840ff2eaf21394f475d5252acac1d"
+    },
+    {
+      "file": "chrome_100_percent.pak",
+      "bytes": 568479,
+      "sha256": "d3bd0c80348ef27db06e1166f3bc2da9a3ceb18eb43ec1ea4a23bfc0fc613ab5"
+    },
+    {
+      "file": "chrome_200_percent.pak",
+      "bytes": 927818,
+      "sha256": "0627475518ecb15650c05a0c438ce27e84568739657f76ad6faf867b5d95ac4f"
+    },
+    {
+      "file": "d3dcompiler_47.dll",
+      "bytes": 4753864,
+      "sha256": "f5c95e919b4ffa1ac71049cd45b9f986d2965e6888395ca2806337985334fa56"
+    },
+    {
+      "file": "dxcompiler.dll",
+      "bytes": 25779712,
+      "sha256": "fa1a0580c59a4e2303c1c290d7586cb8cc633023c31fefecec8e638cead58ab4"
+    },
+    {
+      "file": "electron_wer.dll",
+      "bytes": 425472,
+      "sha256": "8227993394c24499cab85d8ecb5c0d86a2d07e1464dd6d78267a146951a54898"
+    },
+    {
+      "file": "ffmpeg.dll",
+      "bytes": 3097600,
+      "sha256": "f77b7b9c729184323cf4b61f60ab71b77f5eb96cb1aa18cc1a583d10d65a8bc3"
+    },
+    {
+      "file": "icudtl.dat",
+      "bytes": 10824576,
+      "sha256": "e1ed8f674bb8449731b79cae956042da59f9ecbd37c8d3f86586a22b4836e5b2"
+    },
+    {
+      "file": "locales/en-US.pak",
+      "bytes": 592299,
+      "sha256": "de43db43fe0072543ab225f6d762cce3656a1639bf9e25f371fe0e80d9eabba7"
+    },
+    {
+      "file": "locales/pt-BR.pak",
+      "bytes": 705460,
+      "sha256": "d6a3e591d5622059e75336f106ba2bed60745752cfd650d21c3e94ab8005771c"
+    },
+    {
+      "file": "locales/pt-PT.pak",
+      "bytes": 708345,
+      "sha256": "3221980cfcc761036ab340c903d17630379e2b592736abe4e2d2513c5cbdcd1d"
+    },
+    {
+      "file": "resources.pak",
+      "bytes": 13372210,
+      "sha256": "f97b01f85817339cc2b397b9c351a6e249e9e2d8ca055bdabfd77278b2083a2d"
+    },
+    {
+      "file": "resources/app/LICENSE_AURORA.txt",
+      "bytes": 1078,
+      "sha256": "ab4e823d53b45be70e7b80f5f763e35e09a840ff2eaf21394f475d5252acac1d"
+    },
+    {
+      "file": "resources/app/assets/aurora.ico",
+      "bytes": 93182,
+      "sha256": "b5b6f49a5e544932278884daccddd4b5c5a56a45d54d5f376b284411da886389"
+    },
+    {
+      "file": "resources/app/assets/aurora.png",
+      "bytes": 1101135,
+      "sha256": "4c1eb2ab6a2f1ddcc7e30e7219c6fee67abb311f869ca246e05c32765d986c03"
+    },
+    {
+      "file": "resources/app/assets/favicon.ico",
+      "bytes": 6095,
+      "sha256": "54494334c1c533798e3a966ac0e7b8f0effa90f83d48dac9e112f994326c5814"
+    },
+    {
+      "file": "resources/app/chord-stage.css",
+      "bytes": 927,
+      "sha256": "79e6b67218386ff9758d31e16ad20679f6d79c990d1c43d13ea6fd97bcfd79be"
+    },
+    {
+      "file": "resources/app/chord-stage.html",
+      "bytes": 1367,
+      "sha256": "61c1e96f107975444586d8bf0a17d33be13b19126a59ed2d374ec41c4648300e"
+    },
+    {
+      "file": "resources/app/chord-stage.js",
+      "bytes": 1053,
+      "sha256": "78e0e6b999c8ece68185e0ecd4b1520386ac8531da9b786bef1f1393aae9cb2a"
+    },
+    {
+      "file": "resources/app/chord-ui.js",
+      "bytes": 13600,
+      "sha256": "16cb5f1a3fe5b836968f57e1ff8c9802cfbfeb227d21a9e61828b4c697a1f5d3"
+    },
+    {
+      "file": "resources/app/compact-ui.js",
+      "bytes": 6712,
+      "sha256": "4544fbc1e0ca3d7eb6a980bd74b4e43fb2d4a26c00fbbf3029c10bb0e90f2dba"
+    },
+    {
+      "file": "resources/app/desktop-v04.css",
+      "bytes": 9048,
+      "sha256": "ddaeee11ea2fcc8bd30d5280db531184d03549d1b8f6fcbfa4ed0b11586f392d"
+    },
+    {
+      "file": "resources/app/dock-child.js",
+      "bytes": 1234,
+      "sha256": "c64da52af64732cb6d764973840eb7f94e44dfa673129734e13d26c83f91ef89"
+    },
+    {
+      "file": "resources/app/dock-layout.js",
+      "bytes": 2589,
+      "sha256": "697f22e6f80fc7f1ed4f7033e6111d9d1cdd3682fc46d073b177328d1e0cddb1"
+    },
+    {
+      "file": "resources/app/dock-workspace.css",
+      "bytes": 7046,
+      "sha256": "146008adafe8f7bb07a96e2ae070d5d3b6ebd62805ba4172498fcf965e6cb073"
+    },
+    {
+      "file": "resources/app/dock-workspace.js",
+      "bytes": 16437,
+      "sha256": "f3e20009e1615c26d1946139c057018a1f74c2dfd731ec61801f8a2fe7436e2c"
+    },
+    {
+      "file": "resources/app/harmonic-analyzer.worker.js",
+      "bytes": 226,
+      "sha256": "2d98504e2557bf43f38ae191c29533926c117084b0c91b2d2983713fc5300991"
+    },
+    {
+      "file": "resources/app/harmonic-core.js",
+      "bytes": 8099,
+      "sha256": "72d769c52d5f26f8f4b9bcb5523907a2619c071d914336f7f611d94b0801d3d6"
+    },
+    {
+      "file": "resources/app/index.html",
+      "bytes": 23320,
+      "sha256": "ec4e3d72a270665ac99cf55373549f37926c67ff324c3a0008b2a7614d8e9659"
+    },
+    {
+      "file": "resources/app/karaoke-core.js",
+      "bytes": 671,
+      "sha256": "396f363f65ca1896428f50715d8cc4008109c49a2107346f6f400ee9979a5656"
+    },
+    {
+      "file": "resources/app/launch-files.cjs",
+      "bytes": 485,
+      "sha256": "2974db20dc4cf1c690c0e4bd61e54358a7ccd717f8630bbddfd9d94799a74485"
+    },
+    {
+      "file": "resources/app/main.cjs",
+      "bytes": 25227,
+      "sha256": "3520abd69904fbcf30f43ad60d217c6326bdbf7a7bc99dbc706593a8e1f57d3e"
+    },
+    {
+      "file": "resources/app/midi-bridge.ps1",
+      "bytes": 5759,
+      "sha256": "2482341faa7a5b18662103403cacc0a6952fe60686b15bf9b87d304aea58d349"
+    },
+    {
+      "file": "resources/app/midi-core.js",
+      "bytes": 15797,
+      "sha256": "46eb709d65aa7c1a422af84529bd5eeb4e54081e2bc1ba0febb279c16a7041ea"
+    },
+    {
+      "file": "resources/app/midi-parser-client.js",
+      "bytes": 1569,
+      "sha256": "3de1097601bd1462f53570036aa0fc1c64769c4c5433dd2578ec519a2c794950"
+    },
+    {
+      "file": "resources/app/midi-parser.worker.js",
+      "bytes": 478,
+      "sha256": "509235ac238db44f4bd187794793eeb201acbadbdb0014bfa2ac41e0c05533ca"
+    },
+    {
+      "file": "resources/app/midi-timeline.cs",
+      "bytes": 13243,
+      "sha256": "6e20c6c6519e382858514df8eecf9cf1d06a0a1ec3c8655a6468f066eda81f4e"
+    },
+    {
+      "file": "resources/app/mixer-activity.css",
+      "bytes": 2707,
+      "sha256": "2f343970865c45dace12a0dfc32679e7ec31daef4cad95e0f86b1cf0698bce86"
+    },
+    {
+      "file": "resources/app/mixer-activity.js",
+      "bytes": 5054,
+      "sha256": "8b8f68071f87f0ca25e56eac244097e68432753bef2c5bc5ebc12919f0d124ec"
+    },
+    {
+      "file": "resources/app/mixer-core.js",
+      "bytes": 4430,
+      "sha256": "88fe1d7c667170da8aa64a3220a7793352d05f25c6a77d71cfe222087139169e"
+    },
+    {
+      "file": "resources/app/mixer-enhancements.css",
+      "bytes": 3682,
+      "sha256": "e084dc4d090a0c73d44d7483fb48bc0d8c2d919747e7b662df161ba6ea294438"
+    },
+    {
+      "file": "resources/app/mixer-ui.js",
+      "bytes": 9334,
+      "sha256": "f5222bcc49a7444633eedd15215ddc687436f7bc1516960e386e543d67ff4146"
+    },
+    {
+      "file": "resources/app/native-bridge.cjs",
+      "bytes": 3043,
+      "sha256": "0e0a5d357789751de3c46eb38daa22e97250a62e1d2910db0fd70729f615157a"
+    },
+    {
+      "file": "resources/app/native-health.cjs",
+      "bytes": 893,
+      "sha256": "46d4ea0f3b7c17a384a47f11ce72ae1707dea495329a858da9e7d99c28a83f71"
+    },
+    {
+      "file": "resources/app/native-prepare.worker.js",
+      "bytes": 541,
+      "sha256": "21af70915937b230072e8b24058ec2c94610a3149522a14603e868cc8171cecb"
+    },
+    {
+      "file": "resources/app/native-transport.js",
+      "bytes": 8560,
+      "sha256": "f4be834d1b86f8a6bc2eb59e2215e7b1386a0891fc2ce300dcea05dfa41fd5ef"
+    },
+    {
+      "file": "resources/app/package.json",
+      "bytes": 210,
+      "sha256": "83200eb2eb46fbb162e0075d9394aa64082c9338d6d266cb9a43000904b0c49a"
+    },
+    {
+      "file": "resources/app/panel-stage.css",
+      "bytes": 3797,
+      "sha256": "7551b864c75f1a6ec6054d0bcbe25ec716d8f5d4567ee12558e8db498d458f86"
+    },
+    {
+      "file": "resources/app/panel-stage.html",
+      "bytes": 1143,
+      "sha256": "945e56744413faebb0ee74d109a7d0613d43b03245ae8b2bf6e4ee54639dccfd"
+    },
+    {
+      "file": "resources/app/panel-stage.js",
+      "bytes": 26701,
+      "sha256": "2cc689597d9d1a6e913cf8cec77dd24d2b34c6c0379a82876ad7508c4f3c6dec"
+    },
+    {
+      "file": "resources/app/performance-ui.js",
+      "bytes": 12215,
+      "sha256": "4de1889d79e45e6a7ff101256d675d473468cf1022d0dc6fdab595d4d4614580"
+    },
+    {
+      "file": "resources/app/playback-preparation.js",
+      "bytes": 4102,
+      "sha256": "ae7a866e90c203bc9488beb76cf77fe99d50976dd28d45d6951e0cf2f87e54f9"
+    },
+    {
+      "file": "resources/app/player.js",
+      "bytes": 21890,
+      "sha256": "0fa315d27f6e091802bc09db1136102cbfb309ab2b208aae8e3ad2689fb85624"
+    },
+    {
+      "file": "resources/app/playlist-core.js",
+      "bytes": 5493,
+      "sha256": "7e37c77edb7711643e999333b6adf62267dee5032466d6fe88cca09c868674cb"
+    },
+    {
+      "file": "resources/app/playlist-files.cjs",
+      "bytes": 9141,
+      "sha256": "812b3ddee49969463aa8b692ee137427c52a38f0eaca5c64ccdafe35b8bf33d2"
+    },
+    {
+      "file": "resources/app/playlist-ui.js",
+      "bytes": 29604,
+      "sha256": "4a109e141d4f4ff8902aba88c20740b5820bf4d2b066f216264b678da841d991"
+    },
+    {
+      "file": "resources/app/preload.cjs",
+      "bytes": 3120,
+      "sha256": "2a411922ce29d648c8ba4d90b2e823056fa9d6af5219c707696268fde306a55b"
+    },
+    {
+      "file": "resources/app/stage.css",
+      "bytes": 617,
+      "sha256": "17184694b06aa57d90c99f58882ebdb1afdc85efd3765f64e6fc51e3342a7f41"
+    },
+    {
+      "file": "resources/app/stage.html",
+      "bytes": 1084,
+      "sha256": "c0d3d247fe7b47b21481bf4ac2de127b335843ed216085560a47024f6424ed4a"
+    },
+    {
+      "file": "resources/app/stage.js",
+      "bytes": 875,
+      "sha256": "095668c5d0c507da6eecda1661d27635d1360d9527983c0b7e42f2c38cb51ed5"
+    },
+    {
+      "file": "resources/app/style.css",
+      "bytes": 35007,
+      "sha256": "51fbd66310b919210ef7eb58d846661081991f3c69892acf150f7ba115aed33b"
+    },
+    {
+      "file": "resources/app/transition-core.js",
+      "bytes": 9164,
+      "sha256": "fdcc0709d5a307f548c3552ec81ebe2b6965bb16ecb43e462196ed15cb4b0c9d"
+    },
+    {
+      "file": "resources/app/transport-keyboard.js",
+      "bytes": 895,
+      "sha256": "521ea54a8eef351bd663eca23e59173b7bb484bb75e565ed06424f967032aa83"
+    },
+    {
+      "file": "resources/app/ui.js",
+      "bytes": 41230,
+      "sha256": "f45acc321b15ab5b67bbd908ecf12978cecc90440504e4d774aa91830e58f50f"
+    },
+    {
+      "file": "resources/app/vpl-library.js",
+      "bytes": 8513,
+      "sha256": "bf64f727c66d0053ff5da4517949c3a3227ee609b1df82fc86663d26ba5f9693"
+    },
+    {
+      "file": "resources/app/window-layout.cjs",
+      "bytes": 1544,
+      "sha256": "1212ab095bbb1548efdc3c741cb0dd9a976c8457cc9296733977d7ad0e803163"
+    },
+    {
+      "file": "resources/app/window-ui.js",
+      "bytes": 1201,
+      "sha256": "6f9abea449a82e25dbcef60c4d1af14f76eebd1989877822d85af1b75ecd45ad"
+    },
+    {
+      "file": "resources/app/workspace-menu.css",
+      "bytes": 3609,
+      "sha256": "fc9ccdd3bc48d1f9654047ebf7196069427695bb1d181f549f82127e1860d5ac"
+    },
+    {
+      "file": "resources/app/workspace-menu.js",
+      "bytes": 5304,
+      "sha256": "540eaabbf44321622abe277fcc760e2197ab5b1820ac05dca0da675237cab921"
+    },
+    {
+      "file": "snapshot_blob.bin",
+      "bytes": 374568,
+      "sha256": "2a51c656e4e19b8a76d85675d0320b8486076edb2a32e4c4387742fc19b27b32"
+    },
+    {
+      "file": "v8_context_snapshot.bin",
+      "bytes": 753600,
+      "sha256": "2ae04e2a308fe1da7d28db9ee7073b46dc15817532dee512ed30d1b150e15a15"
+    },
+    {
+      "file": "version",
+      "bytes": 6,
+      "sha256": "73e4aa50956e86989ac3777bd8c09181d05b20fe43a7972838b7800d6fdbf659"
+    },
+    {
+      "file": "vk_swiftshader.dll",
+      "bytes": 5452800,
+      "sha256": "38cf8048da8182a9c8812060108992f8d3cf77c9332dd5715ec3d8e69722a2c3"
+    },
+    {
+      "file": "vk_swiftshader_icd.json",
+      "bytes": 106,
+      "sha256": "32d83ff113fef532a9f97e0d2831f8656628ab1c99e9060f0332b1532839afd9"
+    },
+    {
+      "file": "vulkan-1.dll",
+      "bytes": 957440,
+      "sha256": "a31bd7ed53eb08eb3563c5831f7dea2d6a243e31f92a086fc6971a17ee992998"
+    }
+  ]
+}

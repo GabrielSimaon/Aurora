@@ -1,0 +1,19 @@
+Aurora MIDI 0.15.7 - Portatil leve
+
+Extraia a pasta inteira e abra AuroraMIDI.exe com dois cliques.
+Mantenha o executavel junto das pastas resources e locales e das DLLs.
+Nao precisa instalar Node.js, npm ou baixar componentes para tocar MIDI.
+Em Playlist, use Localizar VPLs para selecionar uma pasta com listas VPL. Inclui as subpastas.
+Use Atualizar VPLs para buscar novos arquivos. As listas anteriores ficam em Opcoes > Arquivos.
+Ali voce pode restaurar ou apagar listas do Aurora. Os originais no disco ficam intactos.
+Use Abrir VPL para reler a lista. Se moveu as musicas, use Localizar MIDIs e indique a pasta principal.
+Inclui o audio nativo do Windows, karaoke, mixer, playlists e acordes de violao.
+Com ate 8 GB de RAM ou ate 4 processadores logicos, o modo economico e automatico.
+Para reduzir o trabalho visual, feche os paineis que nao usa ou amplie o karaoke.
+Para tocar com o relogio independente da interface, mantenha a saida MIDI do Windows.
+Para interromper a musica, use Pausar ou Parar. Limpar a playlist preserva a faixa em curso.
+Em Controles, use o disquete à esquerda de Reproduzir para salvar o tom da faixa no VPL atual.
+No mixer, Voltar ao original restaura timbres, mix, tom e andamento sem mudar o volume geral.
+Para comparar, use a mesma saida MIDI nos dois players e desative Entrada rapida.
+Nao inclui historico Git, backups, testes nem ferramentas de desenvolvimento.
+Recursos de idioma do runtime: portugues do Brasil/Portugal e ingles.

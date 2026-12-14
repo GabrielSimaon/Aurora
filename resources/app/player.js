@@ -1,6 +1,6 @@
 'use strict';
 class AuroraPlayer extends EventTarget {
- constructor(){super();this.song=null;this.playing=false;this.position=0;this.speed=1;this.transpose=0;this.volume=.8;this.channels={};this.index=0;this.native=false;this.forcePreview=false;this.activeNotes=new Map();this.pendingPrograms=new Set();this.voiceId=0;this.activity=[];this.activitySerial=0;this.previewSustain=Array(16).fill(false);this.gainFactor=1;this.endAt=null;this.transitionEntry=null;this.inTransition=false;this.previewVoices=new Map();this.previewOscillators=new Set();this.context=null;this.loopA=null;this.loopB=null;this.loop=false;this.last=performance.now();this.runtime=Array.from({length:16},()=>({program:0,bankMsb:0,bankLsb:0,volume:100,expression:127,pan:64,bend:8192,sustain:false}));this.interval=null;this._intervalMs=0;this.lowSpec=typeof navigator!=='undefined'&&((navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=2)||(navigator.deviceMemory>0&&navigator.deviceMemory<=4));}
+ constructor(){super();this.song=null;this.playing=false;this.position=0;this.speed=1;this.transpose=0;this.volume=.8;this.channels={};this.index=0;this.native=false;this.forcePreview=false;this.activeNotes=new Map();this.voiceId=0;this.activity=[];this.activitySerial=0;this.previewSustain=Array(16).fill(false);this.gainFactor=1;this.endAt=null;this.transitionEntry=null;this.inTransition=false;this.previewVoices=new Map();this.previewOscillators=new Set();this.context=null;this.loopA=null;this.loopB=null;this.loop=false;this.last=performance.now();this.resetRuntime();this.interval=null;this._intervalMs=0;this.lowSpec=typeof navigator!=='undefined'&&((navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=2)||(navigator.deviceMemory>0&&navigator.deviceMemory<=4));}
  syncTimer(){
   const desired=(!this.playing&&!this.fill)?0:(this.fill||!this.nativeTimelineRunning||this.loop)?(this.lowSpec?12:8):(this.lowSpec?50:33);
   if(desired===this._intervalMs)return;
@@ -38,29 +38,109 @@ class AuroraPlayer extends EventTarget {
   }
   this.stopPreviewVoices();
   this.activeNotes.clear();
-  this.pendingPrograms.clear();
   this.activity=[];
  }
- resetRuntime(){this.runtime=Array.from({length:16},()=>({program:0,bankMsb:0,bankLsb:0,volume:100,expression:127,pan:64,bend:8192,sustain:false}));}
- seek(sec,options={}){this.needsSeek=false;this.cancelFill();this.pendingPrograms.clear();if(!this.inTransition){if(options.transition)this.releaseForTransition();else this.silence();}this.prepareNativeKey?.();this.inTransition=false;this.position=Math.max(0,Math.min(this.song?.duration||0,Number(sec)||0));this.index=0;this.resetRuntime();let replay=[];
- if(this.song){while(this.index<this.song.events.length&&this.song.events[this.index].sec<this.position){const e=this.song.events[this.index++];if(e.type==='channel'&&[11,12,14].includes(e.kind)){this.updateRuntime(e);replay.push(e);}}}
- if(this.native&&!this.forcePreview&&this.song){for(let j=0;j<this.index;j++){const e=this.song.events[j];if(e.type==='sysex')window.desktop?.sendLong(e.status===240?Uint8Array.from([240].concat(Array.from(e.data))):Array.from(e.data));}}const batch=[];for(let ch=0;ch<16;ch++)batch.push([176|ch,64,0],[176|ch,123,0],[176|ch,121,0],[224|ch,0,64]);
- // Replay all controller state, including bank select and RPN, in original order.
- for(const e of replay){const msg=this.transform(e,false);if(msg)batch.push(msg);}for(const channel of this.song?.channels||[])batch.push(...this.channelMessages(channel.id));if(this.playing&&this.song&&this.position>0){for(const n of this.song.notes){if(n.start<this.position&&(n.sustainEnd??n.end)>this.position&&n.ch!==9){const m=this.transform({type:'channel',status:144|n.ch,kind:9,ch:n.ch,data:[n.note,n.velocity]});if(m){batch.push(m);const held=n.end>this.position;this.activeNotes.set(++this.voiceId,{ch:n.ch,note:m[1],raw:n.note,velocity:n.velocity,outputVelocity:m[2],held});if(!held)batch.push([128|n.ch,m[1],0]);}}}}this.send(batch);this.last=performance.now();this.emit('position');if(!options.transportResume)this.emit('seek');}
- updateRuntime(e){const r=this.runtime[e.ch];if(e.kind===12)r.program=e.data[0];if(e.kind===14)r.bend=e.data[0]+e.data[1]*128;if(e.kind===11){if(e.data[0]===0)r.bankMsb=e.data[1];if(e.data[0]===32)r.bankLsb=e.data[1];if(e.data[0]===7)r.volume=e.data[1];if(e.data[0]===11)r.expression=e.data[1];if(e.data[0]===10)r.pan=e.data[1];if(e.data[0]===64)r.sustain=e.data[1]>=64;if(e.data[0]===121){r.volume=100;r.expression=127;r.pan=64;r.bend=8192;r.sustain=false;}}}
- channelMessages(ch){let c=this.channels[ch]||{},r=this.runtime[ch],enabled=this.enabled(ch),requested=(c.volume??1)*this.volume*this.gainFactor,raw=Math.max(1,r.volume),controllerScale=Math.min(requested,127/raw),msgs=[[176|ch,0,c.program>=0?0:r.bankMsb],[176|ch,32,c.program>=0?0:r.bankLsb],[192|ch,c.program>=0?c.program:r.program],[176|ch,7,Math.min(127,Math.round(r.volume*requested*(enabled?1:0)))],[176|ch,10,c.pan??r.pan]];if(enabled&&requested>controllerScale&&r.expression<127)msgs.push([176|ch,11,Math.min(127,Math.round(r.expression*requested/controllerScale))]);return msgs;}
+ resetRuntime(){this.lastGlobalReset=-1;this.runtime=Array.from({length:16},()=>({program:0,bankMsb:0,bankLsb:0,activeMsb:0,activeLsb:0,volume:100,expression:127,pan:64,bend:8192,sustain:false}));}
+ seek(sec,options={}){
+  this.needsSeek=false;
+  this.cancelFill();
+  if(!this.inTransition){
+   if(options.transition)this.releaseForTransition();
+   else this.silence();
+  }
+  this.prepareNativeKey?.();
+  this.inTransition=false;
+  this.position=Math.max(0,Math.min(this.song?.duration||0,Number(sec)||0));
+  this.index=0;
+  this.resetRuntime();
+
+  // Initialize the device BEFORE the song. A program change after the file's
+  // last bank select can switch patches even when the program number is unchanged.
+  let batch=[];
+  for(let ch=0;ch<16;ch++)batch.push([176|ch,64,0],[176|ch,123,0],[176|ch,121,0],[224|ch,0,64]);
+  for(const channel of this.song?.channels||[])batch.push(...this.channelMessages(channel.id));
+
+  // Chase the setup in file order. A SysEx reset invalidates earlier channel state.
+  const events=this.song?.events||[];
+  let prelude=true;
+  while(this.index<events.length&&events[this.index].sec<this.position){
+   const e=events[this.index++];
+   if(e.type==='sysex'){
+    this.send(batch);
+    batch=[];
+    this.handleSysex(e,false);
+   }else if(e.type==='channel'){
+    if(e.kind===9&&e.data[1]>0)prelude=false;
+    // Preserve releases in a fast-start prelude, but never replay historical attacks on seek.
+    if(!prelude&&e.kind<11)continue;
+    this.updateRuntime(e);
+    const msg=this.transform(e,false);
+    if(msg)batch.push(msg);
+   }
+  }
+  if(this.playing&&this.song&&this.position>0){
+   for(const n of this.song.notes){
+    if(n.start>=this.position||(n.sustainEnd??n.end)<=this.position||n.ch===9||n.start<this.lastGlobalReset)continue;
+    const m=this.transform({type:'channel',status:144|n.ch,kind:9,ch:n.ch,data:[n.note,n.velocity]});
+    if(!m)continue;
+    batch.push(m);
+    const held=n.end>this.position;
+    this.activeNotes.set(++this.voiceId,{ch:n.ch,note:m[1],raw:n.note,velocity:n.velocity,outputVelocity:m[2],held});
+    if(!held)batch.push([128|n.ch,m[1],0]);
+   }
+  }
+  this.send(batch);
+  this.last=performance.now();
+  this.emit('position');
+  if(!options.transportResume)this.emit('seek');
+ }
+ handleSysex(e,scheduled){
+  const reset=MidiCore.isResetSysex(e);
+  if(reset){
+   this.resetRuntime();
+   this.lastGlobalReset=e.sec;
+   this.activeNotes.clear();
+   if(!this.native||this.forcePreview)this.stopPreviewVoices();
+  }
+  if(this.native&&!this.forcePreview&&!scheduled){
+   window.desktop?.sendLong(e.status===240?Uint8Array.from([240,...e.data]):Array.from(e.data));
+  }
+  if(reset&&!scheduled){
+   const overrides=[];
+   for(const c of this.song?.channels||[])overrides.push(...this.overrideMessages(c.id));
+   this.send(overrides);
+  }
+ }
+ // A file reset must not trigger a second copy of its program, bank and pan.
+ overrideMessages(ch){
+  const c=this.channels[ch]||{},messages=[];
+  if(c.program>=0)messages.push([176|ch,0,0],[176|ch,32,0],[192|ch,c.program]);
+  const level=this.enabled(ch)?(c.volume??1)*this.volume*this.gainFactor:0;
+  if(level!==1)messages.push([176|ch,7,Math.min(127,Math.round(this.runtime[ch].volume*level))]);
+  if(c.pan!=null)messages.push([176|ch,10,c.pan]);
+  return messages;
+ }
+ updateRuntime(e){const r=this.runtime[e.ch];if(e.kind===12){r.program=e.data[0];r.activeMsb=r.bankMsb;r.activeLsb=r.bankLsb;}if(e.kind===14)r.bend=e.data[0]+e.data[1]*128;if(e.kind===11){if(e.data[0]===0)r.bankMsb=e.data[1];if(e.data[0]===32)r.bankLsb=e.data[1];if(e.data[0]===7)r.volume=e.data[1];if(e.data[0]===11)r.expression=e.data[1];if(e.data[0]===10)r.pan=e.data[1];if(e.data[0]===64)r.sustain=e.data[1]>=64;if(e.data[0]===121){r.expression=127;r.bend=8192;r.sustain=false;}}}
+ // A later bank select only takes effect at the next program change.
+ patchMessages(ch){
+  const r=this.runtime[ch],program=this.channels[ch]?.program;
+  if(program>=0)return [[176|ch,0,0],[176|ch,32,0],[192|ch,program]];
+  const messages=[[176|ch,0,r.activeMsb],[176|ch,32,r.activeLsb],[192|ch,r.program]];
+  if(r.bankMsb!==r.activeMsb)messages.push([176|ch,0,r.bankMsb]);
+  if(r.bankLsb!==r.activeLsb)messages.push([176|ch,32,r.bankLsb]);
+  return messages;
+ }
+ channelMessages(ch){let c=this.channels[ch]||{},r=this.runtime[ch],enabled=this.enabled(ch),requested=(c.volume??1)*this.volume*this.gainFactor,raw=Math.max(1,r.volume),controllerScale=Math.min(requested,127/raw),msgs=[...this.patchMessages(ch),[176|ch,7,Math.min(127,Math.round(r.volume*requested*(enabled?1:0)))],[176|ch,10,c.pan??r.pan]];if(enabled&&requested>controllerScale&&r.expression<127)msgs.push([176|ch,11,Math.min(127,Math.round(r.expression*requested/controllerScale))]);return msgs;}
  refresh(){if(!this.song)return;const batch=[];for(const channel of this.song.channels)batch.push(...this.channelMessages(channel.id));this.send(batch);this.emit('settings');}
  setProgram(ch,program){if(!this.channels[ch]||!Number.isInteger(program)||program< -1||program>127)return;const voices=Array.from(this.activeNotes.values()).filter(v=>v.ch===ch),r=this.runtime[ch],batch=[[176|ch,64,0]];for(const v of voices)if(Number.isInteger(v.note))batch.push([128|ch,v.note,0]);this.channels[ch].program=program;
- // At the beginning use the file's original setup, including its banks.
- const source=this.position===0&&this.song?MixerCore.originalAt(this.song,ch,0):r;
- batch.push([176|ch,0,program>=0?0:source.bankMsb],[176|ch,32,program>=0?0:source.bankLsb],[192|ch,program>=0?program:source.program]);if(r.sustain)batch.push([176|ch,64,127]);if(this.playing)for(const v of voices)if(Number.isInteger(v.note)){batch.push([144|ch,v.note,v.outputVelocity??v.velocity]);if(!v.held)batch.push([128|ch,v.note,0]);}this.send(batch);this.emit('settings');}
+ batch.push(...this.patchMessages(ch));if(r.sustain)batch.push([176|ch,64,127]);if(this.playing)for(const v of voices)if(Number.isInteger(v.note)){batch.push([144|ch,v.note,v.outputVelocity??v.velocity]);if(!v.held)batch.push([128|ch,v.note,0]);}this.send(batch);this.emit('settings');}
  restoreChannel(ch){if(!this.channels[ch])return;this.channels[ch]={...MixerCore.DEFAULT};this.refresh();}
  restoreMix(){this.channels=Object.fromEntries((this.song?.channels||[]).map(c=>[c.id,{...MixerCore.DEFAULT}]));this.gainFactor=1;this.refresh();}
  setSpeed(s){if(this.playing&&!this.fill)this.tick();this.speed=Math.max(.25,Math.min(2,s));this.last=performance.now();this.emit('settings');}
  setTranspose(n){n=Number(n);if(!Number.isFinite(n))return;n=Math.max(-12,Math.min(12,Math.round(n)));if(n===this.transpose)return;const notes=Array.from(this.activeNotes.values()).filter(v=>v.ch!==9),channels=[...new Set(notes.map(v=>v.ch))],batch=[];
  // Only retune melodic voices. Do not reset the device, clock, drums or controllers.
  for(const ch of channels)batch.push([176|ch,64,0]);for(const v of notes)if(Number.isInteger(v.note))batch.push([128|v.ch,v.note,0]);this.transpose=n;for(const ch of channels)if(this.runtime[ch].sustain)batch.push([176|ch,64,127]);for(const v of notes){v.note=v.raw+n;if(v.note<0||v.note>127){v.note=null;continue;}batch.push([144|v.ch,v.note,v.outputVelocity??v.velocity]);if(!v.held)batch.push([128|v.ch,v.note,0]);}this.send(batch);this.emit('settings');this.emit('position');}
- track(e,m){const ch=e.ch,kind=e.kind;if(kind===9&&e.data[1]>0&&m&&this.enabled(ch))this.activity[ch]={at:performance.now(),velocity:m[2],note:m[1],serial:++this.activitySerial};if(kind===9&&e.data[1]>0&&this.enabled(ch))this.activeNotes.set(++this.voiceId,{ch,note:m?m[1]:null,raw:e.data[0],velocity:e.data[1],outputVelocity:m?.[2]??e.data[1],held:true});else if(kind===8||kind===9){for(const [id,v]of this.activeNotes)if(v.ch===ch&&v.raw===e.data[0]&&v.held){v.held=false;if(!this.runtime[ch].sustain)this.activeNotes.delete(id);break;}}else if(kind===11){if(e.data[0]===64&&e.data[1]<64)for(const[id,v]of this.activeNotes)if(v.ch===ch&&!v.held)this.activeNotes.delete(id);if([120,123,121].includes(e.data[0]))for(const[id,v]of this.activeNotes)if(v.ch===ch){if(e.data[0]===123&&this.runtime[ch].sustain)v.held=false;else this.activeNotes.delete(id);}}}
+ track(e,m){const ch=e.ch,kind=e.kind;if(kind===9&&e.data[1]>0&&m&&this.enabled(ch))this.activity[ch]={at:performance.now(),velocity:m[2],note:m[1],serial:++this.activitySerial};if(kind===9&&e.data[1]>0&&this.enabled(ch))this.activeNotes.set(++this.voiceId,{ch,note:m?m[1]:null,raw:e.data[0],velocity:e.data[1],outputVelocity:m?.[2]??e.data[1],held:true});else if(kind===8||kind===9){for(const [id,v]of this.activeNotes)if(v.ch===ch&&v.raw===e.data[0]&&v.held){v.held=false;if(!this.runtime[ch].sustain)this.activeNotes.delete(id);break;}}else if(kind===11){if(e.data[0]===64&&e.data[1]<64)for(const[id,v]of this.activeNotes)if(v.ch===ch&&!v.held)this.activeNotes.delete(id);if([120,123,121].includes(e.data[0]))for(const[id,v]of this.activeNotes)if(v.ch===ch){if(e.data[0]===121&&v.held)continue;if(e.data[0]===123&&this.runtime[ch].sustain)v.held=false;else this.activeNotes.delete(id);}}}
  setGain(v){this.gainFactor=Math.max(0,Math.min(255/128,Number(v)||0));this.setVolume(this.volume);this.emit('settings');}
  setVolume(v){this.volume=Math.max(0,Math.min(1,v));let batch=[];for(let ch=0;ch<16;ch++){const controllers=this.channelMessages(ch).filter(m=>(m[0]>>4)===11&&[7,11].includes(m[1]));if(!controllers.some(m=>m[1]===11))controllers.push([176|ch,11,this.runtime[ch].expression]);batch.push(...controllers);}this.send(batch);}
  transform(e,checkNotes=true){if(e.type!=='channel')return null;let d=e.data.slice(),c=this.channels[e.ch]||{};if([8,9,10].includes(e.kind)){if(checkNotes&&!this.enabled(e.ch)&&!(e.kind===8||e.kind===9&&!e.data[1]))return null;if(e.ch!==9){d[0]+=this.transpose;if(d[0]<0||d[0]>127)return null;}}if(e.kind===12&&c.program>=0)d[0]=c.program;if(e.kind===11&&[0,32].includes(d[0])&&c.program>=0)d[1]=0;if(e.kind===11&&d[0]===7)d[1]=Math.min(127,Math.round(d[1]*(c.volume??1)*this.volume*this.gainFactor*(this.enabled(e.ch)?1:0)));if(e.kind===11&&d[0]===11){const requested=(c.volume??1)*this.volume*this.gainFactor,raw=Math.max(1,this.runtime[e.ch]?.volume??100),controllerScale=Math.min(requested,127/raw);if(requested>controllerScale)d[1]=Math.min(127,Math.round(d[1]*requested/controllerScale));}if(this.native&&!this.forcePreview&&e.kind===9&&d[1]>0){const requested=(c.volume??1)*this.volume*this.gainFactor,raw=Math.max(1,this.runtime[e.ch]?.volume??100),controllerScale=Math.min(requested,127/raw);if(requested>controllerScale)d[1]=Math.min(127,Math.round(d[1]*requested/controllerScale));}if(e.kind===11&&d[0]===10&&c.pan!=null)d[1]=c.pan;return [e.status,...d];}
@@ -69,7 +149,7 @@ class AuroraPlayer extends EventTarget {
  // Delayed UI ticks still count toward musical time, including compatibility output.
  this.position+=dt*this.speed;
  if(this.loop&&this.loopA!=null&&this.loopB>this.loopA&&this.position>=this.loopB){this.seek(this.loopA);return;}
- let batch=[];while(this.index<this.song.events.length&&this.song.events[this.index].sec<=this.position){let e=this.song.events[this.index++];if(e.type==='sysex'){if(!this.nativeTimelineRunning)this.send(batch);batch=[];if(MidiCore.isResetSysex(e)){this.resetRuntime();this.activeNotes.clear();this.pendingPrograms=new Set((this.song?.channels||[]).map(c=>c.id));}if(this.native&&!this.forcePreview&&!this.nativeTimelineRunning){const data=e.status===240?Uint8Array.from([240].concat(Array.from(e.data))):Array.from(e.data);window.desktop?.sendLong(data);}continue;}if(e.type!=='channel')continue;this.updateRuntime(e);if(e.kind===9&&e.data[1]>0&&this.pendingPrograms.has(e.ch)){this.pendingPrograms.delete(e.ch);if(!this.nativeTimelineRunning)batch.push(...this.channelMessages(e.ch));}let m=this.transform(e);if(m&&!this.nativeTimelineRunning)batch.push(m);if(m||[8,9].includes(e.kind))this.track(e,m);}
+ let batch=[];while(this.index<this.song.events.length&&this.song.events[this.index].sec<=this.position){let e=this.song.events[this.index++];if(e.type==='sysex'){if(!this.nativeTimelineRunning)this.send(batch);batch=[];this.handleSysex(e,this.nativeTimelineRunning);continue;}if(e.type!=='channel')continue;this.updateRuntime(e);let m=this.transform(e);if(m&&!this.nativeTimelineRunning)batch.push(m);if(m||[8,9].includes(e.kind))this.track(e,m);}
  if(!this.nativeTimelineRunning)this.send(batch);const paintGap=this.lowSpec?66:40;if(now-(this.lastPositionPaint??-Infinity)>=paintGap){this.lastPositionPaint=now;this.emit('position');}if(this.fill)return;if(this.position>=Math.min(this.song.duration,this.endAt??this.song.duration)){this.position=Math.min(this.song.duration,this.endAt??this.song.duration);const ending=new CustomEvent('before-ended',{cancelable:true});this.dispatchEvent(ending);if(ending.defaultPrevented)return;this.pause();this.emit('ended');}}
  // A fill freezes new attacks while the notes already sounding keep their original releases.
  startFill(done,options={}){if(this.fill||!this.playing||!this.song)return false;const origin=this.position;
@@ -84,7 +164,7 @@ class AuroraPlayer extends EventTarget {
  cancelFill(){if(!this.fill)return;const notes=this.fill.drumNotes||[36,38,41,43,45,47,48,50];this.fill=null;for(const n of notes)this.send([[137,n,0]]);if(this.song)this.send(this.channelMessages(9));this.syncTimer();this.emit('fill');}
  tickFill(now){const f=this.fill,elapsed=(now-f.start)/1000;this.last=now;let batch=[];while(f.index<f.events.length&&f.events[f.index].at<=elapsed){const item=f.events[f.index++];if(item.message)batch.push(item.message);else{this.updateRuntime(item.event);const m=this.transform(item.event);if(m)batch.push(m);this.track(item.event,m);}}this.send(batch);this.position=Math.min(this.song.duration,f.origin+Math.min(elapsed,f.duration)*(f.speed??this.speed));this.emit('position');if(elapsed>=f.duration){this.releaseForTransition();this.inTransition=true;this.fill=null;this.syncTimer();this.emit('fill');f.done();}}
  preview(m){if(!this.context)return;const ch=m[0]&15,kind=m[0]>>4,key=ch+':'+m[1];
- if(kind===11){if(m[1]===64){this.previewSustain[ch]=m[2]>=64;if(m[2]<64)for(const[k,v]of this.previewVoices)if(k.startsWith(ch+':')&&v.released){v.gain.gain.setTargetAtTime(0,this.context.currentTime,.02);v.osc.stop(this.context.currentTime+.15);this.previewVoices.delete(k);}}if([120,123].includes(m[1]))for(const [k,v]of this.previewVoices)if(k.startsWith(ch+':')){try{v.osc.stop()}catch{}this.previewVoices.delete(k);}if(m[1]===7){const c=this.channels[ch]||{},r=this.runtime[ch],enabled=this.enabled(ch),scale=enabled?(r.volume/127)*(c.volume??1)*this.volume*this.gainFactor:0;for(const [k,v]of this.previewVoices)if(k.startsWith(ch+':'))v.gain.gain.setTargetAtTime(v.level*(m[2]>0?Math.max(m[2]/127,scale):0),this.context.currentTime,.02);}return;}
+ if(kind===11){if(m[1]===64||m[1]===121){this.previewSustain[ch]=m[1]===64&&m[2]>=64;if(!this.previewSustain[ch])for(const[k,v]of this.previewVoices)if(k.startsWith(ch+':')&&v.released){v.gain.gain.setTargetAtTime(0,this.context.currentTime,.02);v.osc.stop(this.context.currentTime+.15);this.previewVoices.delete(k);}}if([120,123].includes(m[1]))for(const [k,v]of this.previewVoices)if(k.startsWith(ch+':')){try{v.osc.stop()}catch{}this.previewVoices.delete(k);}if(m[1]===7){const c=this.channels[ch]||{},r=this.runtime[ch],enabled=this.enabled(ch),scale=enabled?(r.volume/127)*(c.volume??1)*this.volume*this.gainFactor:0;for(const [k,v]of this.previewVoices)if(k.startsWith(ch+':'))v.gain.gain.setTargetAtTime(v.level*(m[2]>0?Math.max(m[2]/127,scale):0),this.context.currentTime,.02);}return;}
  if(kind===14){const bend=(m[1]+m[2]*128-8192)/8192*200;for(const[k,v]of this.previewVoices)if(k.startsWith(ch+':')&&v.osc.detune)v.osc.detune.setTargetAtTime(bend,this.context.currentTime,.01);return;}
  if(kind===9&&m[2]){
  if(this.previewVoices.has(key)){try{this.previewVoices.get(key).osc.stop()}catch{}}

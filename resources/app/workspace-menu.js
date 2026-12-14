@@ -1,10 +1,10 @@
 'use strict';
 (function(){
  const toolbar=document.querySelector('#dockToolbar');
- const button=document.createElement('button');button.id='workspaceOptionsButton';button.className='button';button.textContent='☰ Opções';button.setAttribute('aria-haspopup','menu');button.setAttribute('aria-expanded','false');
+ const button=document.createElement('button');button.id='workspaceOptionsButton';button.className='button';button.textContent='⋯ Opções';button.setAttribute('aria-haspopup','menu');button.setAttribute('aria-expanded','false');
  toolbar.querySelector('strong').after(button);
  const menu=document.createElement('div');menu.id='workspaceOptions';menu.setAttribute('popover','auto');menu.setAttribute('aria-label','Opções do Aurora MIDI');
- menu.innerHTML='<div class="workspace-menu-title">FERRAMENTAS</div><button data-action="library">Biblioteca e pastas…</button><button data-action="vpl-folder">Abrir pasta de playlists VPL</button><button data-action="inspector">Detalhes e marcadores do MIDI…</button><details><summary>Estudo e trechos</summary><button data-action="chords">Acordes e modo estudo…</button><div id="workspaceLoopStatus"></div><button data-click="setA">Marcar início A</button><button data-click="setB">Marcar fim B</button><button data-click="loopAB">Ativar / desativar trecho A–B</button><button data-click="clearAB">Limpar trecho</button></details><div class="workspace-menu-title">PROGRAMA</div><button data-action="settings">Configurações…</button><details id="workspaceLayoutOptions"><summary>Organizar painéis</summary><div id="workspacePanelOptions"></div></details><button data-click="helpBtn">Ajuda e atalhos…</button><div class="workspace-author">Feito por Gabriel Simão</div>';
+ menu.innerHTML='<div class="workspace-menu-title">FERRAMENTAS</div><button data-action="library">Biblioteca e pastas…</button><button data-action="archives">Arquivos · playlists arquivadas</button><button data-action="vpl-folder">Abrir pasta de playlists VPL</button><button data-action="inspector">Detalhes e marcadores do MIDI…</button><details><summary>Estudo e trechos</summary><button data-action="chords">Acordes e modo estudo…</button><div id="workspaceLoopStatus"></div><button data-click="setA">Marcar início A</button><button data-click="setB">Marcar fim B</button><button data-click="loopAB">Ativar / desativar trecho A–B</button><button data-click="clearAB">Limpar trecho</button></details><div class="workspace-menu-title">PROGRAMA</div><button data-action="settings">Configurações…</button><details id="workspaceLayoutOptions"><summary>Organizar painéis</summary><div id="workspacePanelOptions"></div></details><button data-click="helpBtn">Ajuda e atalhos…</button><div class="workspace-author">Feito por Gabriel Simão</div>';
  document.body.append(menu);
  const move=(id,parent)=>{const node=document.getElementById(id);if(node)parent.append(node);};
  move('dockPanels',menu.querySelector('#workspacePanelOptions'));
@@ -16,8 +16,9 @@
  let contentWindow=null,restore=null;
  function openView(kind){
   if(kind==='settings'){openSettings();return;}
+  if(kind==='archives'){openVplArchives();return;}
   if(kind==='vpl-folder'){
-   window.desktop?.openPlaylistFolder?.().then(result=>{if(result?.error)toast(result.error);}).catch(error=>toast(error.message));
+   openVplFolder().catch(error=>toast(error.message));
    return;
   }
   const node=document.getElementById(kind+'View');if(!node)return;

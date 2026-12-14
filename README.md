@@ -2,7 +2,7 @@
 
 Player MIDI e karaokê para Windows 10/11 x64. O Aurora reúne reprodução,
 playlists, mixagem e ferramentas de acompanhamento em uma aplicação desktop
-offline. Versão 0.15.2. O modo econômico entra automaticamente em máquinas com até 8 GB de RAM, até quatro processadores lógicos ou CPU Celeron. Também pode ser ativado com `--low-spec`.
+offline. Versão 0.15.7. O modo econômico entra automaticamente em máquinas com até 8 GB de RAM, até quatro processadores lógicos ou CPU Celeron. Também pode ser ativado com `--low-spec`.
 
 ### Reprodução contínua
 

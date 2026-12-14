@@ -115,4 +115,56 @@ function vplFilename(name){
  const safeName=/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(base)?'_'+base:base;
  return (safeName||'Playlist')+'.vpl';
 }
-module.exports={readMidi,loadVpl,saveVpl,findFiles,isMidi,vplFilename,listVplFiles,readVplReferences,readReferencedMidi};
+// Treat single-byte encodings and UTF-8 as opaque bytes. Only ASCII delimiters
+// and the transpose value are edited. Keep comments, invalid rows and line endings.
+function patchTranspose(original,row,value){
+ const entries=P.parseVpl(original,{tolerant:true}).entries;
+ const matches=entries.filter(e=>e.sourcePath===row.sourcePath);
+ const titled=matches.filter(e=>e.title===row.title);
+ const entry=matches.length===1?matches[0]:titled.length===1?titled[0]:titled.find(e=>e.vplLine===row.line);
+ if(!entry)throw Error('Não foi possível identificar a faixa. Abra novamente o VPL.');
+ const be=original[0]===254&&original[1]===255||original[0]===0&&original[2]===0;
+ const wide=be||original[0]===255&&original[1]===254||original[1]===0&&original[3]===0;
+ if(wide&&original.length%2)throw Error('Codificação VPL incompleta.');
+ const encoding=wide?'utf16le':'latin1';
+ const lines=(be?Buffer.from(original).swap16():original).toString(encoding).split(/(\r\n?|\n)/);
+ const index=(entry.vplLine-1)*2,line=lines[index];
+ let quoted=false,field=0,start=0,end=line.length;
+ for(let i=0;i<line.length;i++){
+  if(line[i]==='"')quoted=!quoted;
+  if(line[i]!==';'||quoted)continue;
+  if(field===6){end=i;break;}
+  field++;start=i+1;
+ }
+ if(field<6){
+  const defaults=['','',String(entries.indexOf(entry)),'0','0','1.000'];
+  lines[index]=line+';'+[...defaults.slice(field+1),value].join(';');
+ }else{
+  const old=line.slice(start,end);
+  const replacement=old.trim().startsWith('"')?'"'+value+'"':String(value);
+  lines[index]=line.slice(0,start)+old.replace(/\S.*\S|\S|$/,replacement)+line.slice(end);
+ }
+ const bytes=Buffer.from(lines.join(''),encoding);
+ if(be)bytes.swap16();
+ const check=P.parseVpl(bytes,{tolerant:true}).entries;
+ if(check.length!==entries.length||check[entries.indexOf(entry)]?.prefs.transpose!==value)throw Error('Falha ao conferir o tom no VPL.');
+ return bytes;
+}
+async function saveVplTranspose(file,row,value){
+ if(typeof file!=='string'||!path.isAbsolute(file)||!/\.vpl$/i.test(file)||!row?.sourcePath||
+    !Number.isInteger(value)||Math.abs(value)>12)throw Error('Faixa ou tom inválido.');
+ const stat=await fs.lstat(file);
+ if(!stat.isFile()||stat.size>16*1024*1024)throw Error('VPL inválido ou maior que 16 MB.');
+ const original=await fs.readFile(file);
+ const updated=patchTranspose(original,row,value);
+ if(updated.equals(original))return {saved:true};
+ const temp=path.join(path.dirname(file),'.aurora-'+require('node:crypto').randomUUID()+'.tmp');
+ const handle=await fs.open(temp,'wx');
+ try{
+  try{await handle.writeFile(updated);await handle.sync();}finally{await handle.close();}
+  if(!(await fs.readFile(file)).equals(original))throw Error('O VPL mudou durante a gravação. Tente novamente.');
+  await fs.rename(temp,file);
+ }catch(error){await fs.unlink(temp).catch(()=>{});throw error;}
+ return {saved:true};
+}
+module.exports={readMidi,loadVpl,saveVpl,saveVplTranspose,findFiles,isMidi,vplFilename,listVplFiles,readVplReferences,readReferencedMidi};

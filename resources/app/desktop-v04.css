@@ -24,3 +24,9 @@ html,body{min-width:0}button,input,select{min-width:0}
 .remote-panel[data-panel=controls] header h3{font-size:10px}.remote-panel[data-panel=controls] header h3:after{content:none}
 
 .fill-button.fill-armed,[data-theme=light] .fill-button.fill-armed{border:2px solid #1677ff!important;box-shadow:0 0 0 2px #1677ff30!important;color:#0861cf!important;background:#eaf3ff!important;opacity:1}.fill-button{min-width:53px}
+
+.playlist-window-toolbar #chooseVplFolder{border-color:var(--purple);color:var(--purple);font-weight:650}
+
+.control-player .play-actions{display:flex;align-items:stretch;gap:5px}
+.control-player #saveVplTone{display:grid;place-items:center;padding:0 6px;color:var(--purple);border-color:var(--purple)}
+#saveVplTone svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-width:1.8}

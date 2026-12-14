@@ -37,27 +37,30 @@ public sealed class AuroraTimeline : System.IDisposable {
  sealed class Channel {
   public bool Enabled;
   public double Level;
-  public int Patch,Pan,Volume,Expression,SourcePan,Program,Msb,Lsb;
+  public int Patch,Pan,Volume,Expression,SourcePan,Program,Msb,Lsb,ActiveMsb,ActiveLsb;
   public byte OutputVolume(){return Enabled?(byte)System.Math.Min(127,System.Math.Floor(Volume*Level+0.5)):(byte)0;}
   public byte Boost(int value){
    double factor=System.Math.Max(1,Level*System.Math.Max(1,Volume)/127.0);
    return (byte)System.Math.Min(127,System.Math.Floor(value*factor+0.5));
   }
-  public void Reset(){Volume=100;Expression=127;SourcePan=64;Program=Msb=Lsb=0;}
+  public void Reset(){Volume=100;Expression=127;SourcePan=64;Program=Msb=Lsb=ActiveMsb=ActiveLsb=0;}
  }
  Channel[] mix;
  static Channel[] ParseMix(string text){
   if(text==null)return null;
   var fields=text.Split(',');
-  if(fields.Length!=160)throw new System.IO.InvalidDataException();
+  // Start also carries the bank of the sounding program. Slider updates keep the old size.
+  if(fields.Length!=160&&fields.Length!=192)throw new System.IO.InvalidDataException();
   var result=new Channel[16];
   for(int ch=0;ch<16;ch++){
-   int i=ch*10;
+   int stride=fields.Length/16,i=ch*stride;
    double level=double.Parse(fields[i+1],System.Globalization.CultureInfo.InvariantCulture);
    if(double.IsNaN(level)||level<0||level>4)throw new System.IO.InvalidDataException();
    var c=new Channel{Enabled=fields[i]=="1",Level=level,Patch=int.Parse(fields[i+2]),Pan=int.Parse(fields[i+3]),
     Volume=byte.Parse(fields[i+4]),Expression=byte.Parse(fields[i+5]),SourcePan=byte.Parse(fields[i+6]),
     Program=byte.Parse(fields[i+7]),Msb=byte.Parse(fields[i+8]),Lsb=byte.Parse(fields[i+9])};
+   c.ActiveMsb=stride==12?byte.Parse(fields[i+10]):c.Msb;
+   c.ActiveLsb=stride==12?byte.Parse(fields[i+11]):c.Lsb;
    if(c.Patch< -1||c.Patch>127||c.Pan< -1||c.Pan>127)throw new System.IO.InvalidDataException();
    result[ch]=c;
   }
@@ -72,8 +75,12 @@ public sealed class AuroraTimeline : System.IDisposable {
    foreach(var v in voices)if(v.Ch==ch&&v.Note+transpose>=0&&v.Note+transpose<=127)
     output(new byte[]{(byte)(128|ch),(byte)(v.Note+transpose),0},false);
   }
-  Control(ch,0,c.Patch<0?c.Msb:0);Control(ch,32,c.Patch<0?c.Lsb:0);
+  Control(ch,0,c.Patch<0?c.ActiveMsb:0);Control(ch,32,c.Patch<0?c.ActiveLsb:0);
   output(new byte[]{(byte)(192|ch),(byte)(c.Patch<0?c.Program:c.Patch)},false);
+  if(c.Patch<0){
+   if(c.Msb!=c.ActiveMsb)Control(ch,0,c.Msb);
+   if(c.Lsb!=c.ActiveLsb)Control(ch,32,c.Lsb);
+  }
   if(!sounding)return;
   if(sustain[ch])Control(ch,64,127);
   foreach(var v in voices)if(v.Ch==ch&&v.Note+transpose>=0&&v.Note+transpose<=127){
@@ -105,7 +112,7 @@ public sealed class AuroraTimeline : System.IDisposable {
    byte velocity=c.Boost(data[2]);
    if(velocity!=data[2])return new byte[]{data[0],data[1],velocity};
   }else if(kind==12){
-   c.Program=data[1];
+   c.Program=data[1];c.ActiveMsb=c.Msb;c.ActiveLsb=c.Lsb;
    if(c.Patch>=0)return new byte[]{data[0],(byte)c.Patch};
   }else if(kind==11){
    int value=data[2];
@@ -115,14 +122,31 @@ public sealed class AuroraTimeline : System.IDisposable {
     case 7:c.Volume=value;value=c.OutputVolume();break;
     case 11:c.Expression=value;value=c.Boost(value);break;
     case 10:c.SourcePan=value;if(c.Pan>=0)value=c.Pan;break;
-    case 121:c.Volume=100;c.SourcePan=64;c.Expression=127;break;
+    case 121:c.Expression=127;break;
    }
    if(value!=data[2])return new byte[]{data[0],data[1],(byte)value};
   }
   return data;
  }
+ static bool IsReset(byte[] d){
+  if(d.Length<5||d[0]!=240)return false;
+  return d[1]==126&&d[3]==9&&d[4]>=1&&d[4]<=3
+   ||d.Length>=8&&d[1]==67&&(d[2]&240)==16&&d[3]==76&&d[4]==0&&d[5]==0&&d[6]==126&&d[7]==0
+   ||d.Length>=9&&d[1]==65&&d[3]==66&&d[4]==18&&d[5]==64&&d[6]==0&&d[7]==127&&d[8]==0;
+ }
+ void ResetSource(){
+  ClearVoices();
+  if(mix==null)return;
+  // The incoming file owns the patch unless the user picked an override.
+  for(int ch=0;ch<16;ch++){
+   Channel c=mix[ch];c.Reset();
+   if(c.Patch>=0)ChangePatch(ch,c);
+   if(c.OutputVolume()!=100)Control(ch,7,c.OutputVolume());
+   if(c.Pan>=0)Control(ch,10,c.Pan);
+  }
+ }
  void Scheduled(byte[] data,bool isLong){
-  if(isLong){output(data,true);if(data.Length>4&&(data[1]==126&&data[3]==9||data[1]==67&&data.Length>8&&data[3]==76&&data[6]==126||data[1]==65&&data.Length>9&&data[3]==66&&data[7]==127)){ClearVoices();if(mix!=null)foreach(var channel in mix)channel.Reset();}return;}
+  if(isLong){output(data,true);if(IsReset(data))ResetSource();return;}
   if(mix!=null){data=ApplyMix(data);if(data==null)return;}
   Track(data);int ch=data[0]&15,kind=data[0]>>4;
   if(transpose!=0&&ch!=9&&(kind==8||kind==9||kind==10)){int note=data[1]+transpose;if(note<0||note>127)return;var shifted=(byte[])data.Clone();shifted[1]=(byte)note;output(shifted,false);}else output(data,false);

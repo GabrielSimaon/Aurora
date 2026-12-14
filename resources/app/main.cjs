@@ -96,7 +96,7 @@ ipcMain.on('midi-timeline',(event,request)=>{
  // Keep mixer changes small even with very long MIDI files.
  let mix='';
  if(request.mix!=null){
-  if(!Array.isArray(request.mix)||request.mix.length!==160||!request.mix.every(Number.isFinite))return;
+  if(!Array.isArray(request.mix)||request.mix.length!==(request.kind==='start'?192:160)||!request.mix.every(Number.isFinite))return;
   mix=request.mix.join(',');
  }
  if(request.kind==='mix'){
@@ -133,7 +133,7 @@ ipcMain.on('chord-action',(_,action)=>{if(['freeze','capo','copy','compact'].inc
 function openPanelWindow(type){if(['mixer','playlist','controls'].includes(type)&&win&&!win.isDestroyed())win.webContents.send('dock-panel-open',type);}
 ipcMain.on('panel-open',(_,type)=>openPanelWindow(type));
 ipcMain.on('panel-frame',(_,frame)=>{if(!frame||!Array.isArray(frame.channels)||frame.channels.length>16)return;lastPanelFrame=frame;for(const panel of panelWindows.values())if(!panel.isDestroyed())panel.webContents.send('panel-frame',frame);});
-const panelActions=['prepare-song','mute','solo','reduce','volume','program','reset-channel','reset-mix','save-mix','load-mix','save-midi','play','pause','stop','next','prev','seek','seek-relative','speed','transpose','gain','master','reset-controls','sort','search','filter','play-playlist','select-song','move-up','move-down','move-song','open-midi','open-vpl','refresh-vpl-folder','open-vpl-folder','relink-vpl','save-vpl','backup','create-list','rename-list','delete-list','switch-list','clear-list','remove-song','queue-next','unqueue-next','set-pref','mark-entry','auto-entry','choose-bg','clear-bg','restore-visual','fill','cancel-fill'];
+const panelActions=['prepare-song','mute','solo','reduce','volume','program','reset-channel','reset-mix','save-mix','load-mix','save-midi','play','pause','stop','next','prev','seek','seek-relative','speed','transpose','gain','master','save-vpl-tone','reset-controls','sort','search','filter','play-playlist','select-song','move-up','move-down','move-song','open-midi','open-vpl','choose-vpl-folder','refresh-vpl-folder','open-vpl-folder','relink-vpl','save-vpl','backup','create-list','rename-list','delete-list','switch-list','clear-list','remove-song','queue-next','unqueue-next','set-pref','mark-entry','auto-entry','choose-bg','clear-bg','restore-visual','fill','cancel-fill'];
 ipcMain.on('panel-action',(_,action)=>{if(action&&panelActions.includes(action.kind)&&win&&!win.isDestroyed())win.webContents.send('panel-action',action);});
 let compactLayout=true;
 function publishWindows(){if(!win||win.isDestroyed())return;const visible=w=>!!w&&!w.isDestroyed()&&w.isVisible()&&!w.isMinimized();win.webContents.send('window-state',{playlist:visible(panelWindows.get('playlist')),controls:visible(panelWindows.get('controls')),mixer:visible(panelWindows.get('mixer')),karaoke:visible(karaokeWindow),chords:visible(chordWindow)});}
@@ -158,19 +158,33 @@ async function ensurePlaylistDirectory(){
  await fs.promises.mkdir(directory,{recursive:true});
  return directory;
 }
-route('open-playlist-folder',async event=>{
+async function playlistDirectory(folder){
+ if(folder==null)return ensurePlaylistDirectory();
+ if(typeof folder!=='string'||!path.isAbsolute(folder))throw Error('Pasta de playlists inválida.');
+ const dir=await fs.promises.realpath(folder);
+ if(!(await fs.promises.stat(dir)).isDirectory())throw Error('Pasta de playlists indisponível.');
+ return dir;
+}
+route('choose-vpl-folder',async event=>{
+ if(event.sender!==win?.webContents)return null;
+ const result=await dialog.showOpenDialog(win,{title:'Localizar VPLs na pasta e nas subpastas',buttonLabel:'Selecionar pasta',properties:['openDirectory']});
+ if(result.canceled||!result.filePaths.length)return null;
+ const folder=await playlistDirectory(result.filePaths[0]);
+ return {folder,files:await playlistFiles.listVplFiles(folder)};
+});
+route('open-playlist-folder',async(event,folder)=>{
  if(event.sender!==win?.webContents)return;
- const error=await shell.openPath(await ensurePlaylistDirectory());
+ const error=await shell.openPath(await playlistDirectory(folder));
  if(error)throw Error(error);
 });
-route('list-vpl-folder',async event=>{
+route('list-vpl-folder',async(event,folder)=>{
  if(event.sender!==win?.webContents)return {files:[]};
- return {files:await playlistFiles.listVplFiles(await ensurePlaylistDirectory())};
+ return {files:await playlistFiles.listVplFiles(await playlistDirectory(folder))};
 });
-route('open-folder-vpl',async(event,name)=>{
+route('open-folder-vpl',async(event,name,folder)=>{
  if(event.sender!==win?.webContents)return null;
  if(typeof name!=='string'||!name.toLowerCase().endsWith('.vpl')||path.isAbsolute(name)||name.split(/[\\/]/).some(part=>!part||part==='..'||part.includes(':')))throw Error('Nome VPL inválido.');
- const root=await fs.promises.realpath(await ensurePlaylistDirectory());
+ const root=await fs.promises.realpath(await playlistDirectory(folder));
  const file=await fs.promises.realpath(path.join(root,name));
  const relative=path.relative(root,file);
  if(relative.startsWith('..'+path.sep)||path.isAbsolute(relative)||!file.toLowerCase().endsWith('.vpl'))throw Error('VPL fora da pasta de playlists.');
@@ -182,6 +196,10 @@ route('read-playlist-midi',async(event,paths)=>{
 });
 route('import-playlist',async()=>{const r=await dialog.showOpenDialog(win,{defaultPath:await ensurePlaylistDirectory().catch(()=>undefined),properties:['openFile'],filters:[{name:'Playlists VanBasco / Aurora',extensions:['vpl','aurora','json']}]});if(r.canceled)return null;let p=r.filePaths[0];if(!/\.vpl$/i.test(p))return {kind:'aurora',name:path.basename(p),bytes:new Uint8Array(await fs.promises.readFile(p))};return {kind:'vpl',doc:await playlistFiles.readVplReferences(p)};});
 route('relink-playlist',async(_,file)=>{if(typeof file!=='string'||!/\.vpl$/i.test(file))throw Error('Importe o VPL novamente para localizar as músicas.');const r=await dialog.showOpenDialog(win,{properties:['openDirectory']});return r.canceled?null:{kind:'vpl',doc:await playlistFiles.readVplReferences(file,r.filePaths[0])};});
+route('save-vpl-tone',async(event,file,row,value)=>{
+ if(event.sender!==win?.webContents)return null;
+ return playlistFiles.saveVplTranspose(file,row,value);
+});
 route('save-vpl',async(_,name,entries)=>{const r=await dialog.showSaveDialog(win,{defaultPath:path.join(await ensurePlaylistDirectory(),playlistFiles.vplFilename(name)),filters:[{name:'Playlist VanBasco',extensions:['vpl']}]});if(r.canceled)return null;const p=/\.vpl$/i.test(r.filePath)?r.filePath:r.filePath+'.vpl';return playlistFiles.saveVpl(p,name,entries);});
 ipcMain.on('always-top',(e,enabled)=>BrowserWindow.fromWebContents(e.sender)?.setAlwaysOnTop(!!enabled));
 app.on('window-all-closed',()=>{if(!closingAll)requestShutdown();});app.on('before-quit',e=>{if(!shutdownFinished){e.preventDefault();requestShutdown();}});

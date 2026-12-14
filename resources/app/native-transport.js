@@ -16,7 +16,7 @@
     add(e.sec,e.status===240?[240,...e.data]:Array.from(e.data),i,true);continue;
    }
    if(e.type!=='channel')continue;shadow.updateRuntime(e);
-   if(e.kind===9&&e.data[1]>0&&pending.has(e.ch)){pending.delete(e.ch);for(const msg of shadow.channelMessages(e.ch))add(e.sec,msg,i);}
+   if(e.kind===9&&e.data[1]>0&&pending.has(e.ch)){pending.delete(e.ch);for(const msg of shadow.overrideMessages(e.ch))add(e.sec,msg,i);}
    const msg=shadow.transform(e);if(msg)add(e.sec,msg,i);
   }
   const bytes=new Uint8Array(4+entries.reduce((n,e)=>n+12+e.data.length,0)),view=new DataView(bytes.buffer);view.setInt32(0,entries.length,true);let at=4;
@@ -25,12 +25,13 @@
   return withOffsets?{data:bytes,offsets,sources}:bytes;
  };
  // Fixed-size state for 16 channels. Source controllers seed the clock on seek.
- proto.nativeMixState=function(){
+ proto.nativeMixState=function(starting=false){
   const mix=[];
   for(let ch=0;ch<16;ch++){
    const c=this.channels[ch]||{},r=this.runtime[ch];
    mix.push(this.enabled(ch)?1:0,(c.volume??1)*this.volume*this.gainFactor,c.program??-1,c.pan??-1,
     r.volume,r.expression,r.pan,r.program,r.bankMsb,r.bankLsb);
+   if(starting)mix.push(r.activeMsb,r.activeLsb);
   }
   return mix;
  };
@@ -44,7 +45,7 @@
    return;
   }
   this.nativeTimelineRunning=true;
-  this.nativeTimelineEnd=this.nativeBoundary();window.desktop.timeline({kind:'start',data,mix:this.liveMix?this.nativeMixState():undefined,position:this.position,speed:this.speed,end:this.nativeTimelineEnd,transpose:this.transpose});
+  this.nativeTimelineEnd=this.nativeBoundary();window.desktop.timeline({kind:'start',data,mix:this.liveMix?this.nativeMixState(true):undefined,position:this.position,speed:this.speed,end:this.nativeTimelineEnd,transpose:this.transpose});
   this.last=performance.now();
   this.syncTimer?.();
  };
@@ -75,7 +76,18 @@
  const seek=proto.seek;proto.seek=function(sec,options){this.stopNativeTimeline();const result=seek.call(this,sec,options);this.startNativeTimeline();return result;};
  const load=proto.load;proto.load=function(...args){this.nativeOversizeSong=null;this.stopNativeTimeline();return load.apply(this,args);};
  const fill=proto.startFill;proto.startFill=function(...args){if(this.playing&&!this.fill)this.tick();this.stopNativeTimeline();return fill.apply(this,args);};
- const tick=proto.tick;proto.tick=function(){if(this.nativeTimelineRunning&&this.nativeTimelineEnd!==this.nativeBoundary())this.configureNativeTimeline();const result=tick.call(this);this.startNativeTimeline();return result;};
+ const tick=proto.tick;proto.tick=function(){
+  // Queue the very first attack with its release. Compiling a long song
+  // between these two messages would stretch short notes at the start.
+  if(this.preparingNative&&window.desktop?.nativeMix===true&&this.native&&!this.forcePreview){
+   this.preparingNative=false;
+   this.startNativeTimeline();
+  }
+  if(this.nativeTimelineRunning&&this.nativeTimelineEnd!==this.nativeBoundary())this.configureNativeTimeline();
+  const result=tick.call(this);
+  this.startNativeTimeline();
+  return result;
+ };
  const setSpeed=proto.setSpeed;proto.setSpeed=function(...args){const result=setSpeed.apply(this,args);this.configureNativeTimeline();return result;};
  proto.prepareNativeKey=function(){if(this.native&&!this.forcePreview&&window.desktop?.timeline)window.desktop.timeline({kind:'key',transpose:this.transpose});};
  const setTranspose=proto.setTranspose;proto.setTranspose=function(value){

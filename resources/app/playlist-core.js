@@ -31,7 +31,7 @@ function parseVpl(bytes,{tolerant=false}={}){
    if(!sourcePath||!/\.(mid|midi|kar|rmi)$/i.test(sourcePath)||sourcePath.includes('\0'))throw Error('Caminho MIDI inválido ou tipo não suportado');
    const mute=number(f[3],0)&65535,reduce=number(f[4],0)&65535,channels={};
    for(let ch=0;ch<16;ch++)if((mute|reduce)&(1<<ch))channels[ch]={mute:!!(mute&(1<<ch)),volume:reduce&(1<<ch)?.25:1,pan:null,program:-1,solo:false};
-   entries.push({title:f[0].trim(),sourcePath,customRank:number(f[2],entries.length),
+   entries.push({title:f[0].trim(),sourcePath,vplLine:cursor+1,customRank:number(f[2],entries.length),
     prefs:{speed:Math.max(.25,Math.min(2,number(f[5],1))),transpose:Math.round(Math.max(-12,Math.min(12,number(f[6],0)))),
      gain:Math.max(0,Math.min(255,number(f[7],128)))/128,channels},vplFields:f.slice(8),reduceMask:reduce});
   }catch(error){

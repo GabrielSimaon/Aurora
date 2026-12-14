@@ -26,11 +26,53 @@ function parse(input,encoding='auto'){
  events.sort((a,b)=>a.tick-b.tick||a.seq-b.seq);
  let tempo=500000,sec=0,last=0;const smpte=!!(division&32768),fps=smpte?256-(division>>8):0,rate=fps===29?30000/1001:fps;if(smpte&&(![24,25,29,30].includes(fps)||!(division&255)))throw Error('Divisão SMPTE inválida.');
  for(const e of events){sec+=(e.tick-last)*(smpte?1/(rate*(division&255)):tempo/1000000/division);e.sec=sec;last=e.tick;if(e.type==='meta'&&e.meta===81&&e.data.length===3)tempo=e.data[0]*65536+e.data[1]*256+e.data[2];}
- const duration=sec;let chans=Array.from({length:16},(_,id)=>({id,used:false,count:0,program:0,name:id===9?'Bateria / percussão':GM[0]}));let active=new Map(),notes=[],programs=Array(16).fill(0);
- for(const e of events){if(e.type!=='channel')continue;const c=chans[e.ch];if(e.kind===12){programs[e.ch]=e.data[0];if(!c.used)c.program=e.data[0];}if(e.kind===9&&e.data[1]>0){e.program=programs[e.ch];c.used=true;c.count++;const key=(e.ch<<7)|e.data[0];if(!active.has(key))active.set(key,[]);active.get(key).push(e);}else if(e.kind===8||(e.kind===9&&e.data[1]===0)){const key=(e.ch<<7)|e.data[0],start=active.get(key)?.shift();if(start)notes.push({ch:e.ch,note:e.data[0],velocity:start.data[1],start:start.sec,end:e.sec,startTick:start.tick,endTick:e.tick,program:start.program||0,track:start.track});}}
- for(const q of active.values())for(const e of q)notes.push({ch:e.ch,note:e.data[0],velocity:e.data[1],start:e.sec,end:duration,startTick:e.tick,endTick:last,program:e.program||0,track:e.track});
- const pedal=Array.from({length:16},()=>[]),down=Array(16).fill(null);for(const e of events){if(e.type!=='channel'||e.kind!==11)continue;if(e.data[0]===64){if(e.data[1]>=64&&down[e.ch]==null)down[e.ch]={sec:e.sec,tick:e.tick};else if(e.data[1]<64&&down[e.ch]!=null){pedal[e.ch].push({start:down[e.ch].sec,end:e.sec,endTick:e.tick});down[e.ch]=null;}}}for(let ch=0;ch<16;ch++)if(down[ch])pedal[ch].push({start:down[ch].sec,end:duration,endTick:last});
- for(const n of notes){n.sustainEnd=n.end;n.sustainTick=n.endTick;const spans=pedal[n.ch];let lo=0,hi=spans.length;while(lo<hi){let m=(lo+hi)>>1;if(spans[m].start<=n.end)lo=m+1;else hi=m;}const sp=spans[lo-1];if(sp&&sp.end>n.end){n.sustainEnd=sp.end;n.sustainTick=sp.endTick;}}
+ const duration=sec;let chans=Array.from({length:16},(_,id)=>({id,used:false,count:0,program:0,name:id===9?'Bateria / percussão':GM[0]}));
+ const notes=[],states=chans.map(()=>({program:0,keys:new Map(),pedal:false,sustained:[]}));
+ // Resolve releases in event order, including pedal and resets at the same tick.
+ // This is also the voice list used to resume playback after a seek.
+ function endNote(s,start,e){
+  const n={ch:start.ch,note:start.data[0],velocity:start.data[1],start:start.sec,end:e.sec,
+   startTick:start.tick,endTick:e.tick,program:start.program,track:start.track,sustainEnd:e.sec,sustainTick:e.tick};
+  notes.push(n);
+  if(s.pedal)s.sustained.push(n);
+ }
+ function damp(s,e){
+  for(const n of s.sustained){n.sustainEnd=e.sec;n.sustainTick=e.tick;}
+  s.sustained.length=0;
+ }
+ function releaseKeys(s,e){
+  for(const q of s.keys.values())for(const start of q)endNote(s,start,e);
+  s.keys.clear();
+ }
+ function silence(s,e){
+  releaseKeys(s,e);
+  damp(s,e);
+ }
+ for(const e of events){
+  if(isResetSysex(e)){
+   for(const s of states){silence(s,e);s.program=0;s.pedal=false;}
+   continue;
+  }
+  if(e.type!=='channel')continue;
+  const c=chans[e.ch],s=states[e.ch],key=e.data[0],value=e.data[1];
+  if(e.kind===12)s.program=key;
+  else if(e.kind===9&&value>0){
+   if(!c.used)c.program=s.program;
+   e.program=s.program;c.used=true;c.count++;
+   if(!s.keys.has(key))s.keys.set(key,[]);
+   s.keys.get(key).push(e);
+  }else if(e.kind===8||e.kind===9){
+   const start=s.keys.get(key)?.shift();
+   if(start)endNote(s,start,e);
+  }else if(e.kind===11){
+   if(key===64||key===121){
+    s.pedal=key===64&&value>=64;
+    if(!s.pedal)damp(s,e);
+   }else if(key===120)silence(s,e);
+   else if(key===123)releaseKeys(s,e);
+  }
+ }
+ for(const s of states)silence(s,{sec:duration,tick:last});
  chans.forEach(c=>{c.name=c.id===9?'Bateria / percussão':GM[c.program];});
  let lyricEvents=events.filter(e=>e.type==='meta'&&e.meta===5&&e.data.length);if(!lyricEvents.some(e=>!decode(e.data,encoding).startsWith('@')))lyricEvents=events.filter(e=>e.type==='meta'&&e.meta===1&&e.data.length);
  const grouped=new Map();for(const e of lyricEvents){if(!grouped.has(e.track))grouped.set(e.track,[]);grouped.get(e.track).push(e);}let lyrics=[];for(const g of grouped.values()){if(g.length>lyrics.length)lyrics=g;}

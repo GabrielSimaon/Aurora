@@ -17,7 +17,54 @@ let playbackEntry=null,playbackListId=null;
 function currentSongEntry(){return playbackEntry?.parsed===player.song?playbackEntry:songs[selected];}
 function prefsCurrent(){const entry=currentSongEntry();if(entry)entry.prefs=structuredClone(player.prefs());}
 const storedMidiKeys=new WeakMap();let sessionSave=Promise.resolve();
-function saveSessionNow(){clearTimeout(saveTimer);const run=async()=>{prefsCurrent();if(!db)throw Error('Banco local indisponível');const lists=snapshotLists(),metadata={selected,config:structuredClone(config),repeat,shuffle,activeListId,playlistName,sortMode,vplFilePath};const pendingBlobs=[],pendingByBytes=new Map();const encode=entry=>{const record=serializeSong(entry);delete record.bytes;if(entry.bytes&&!entry.midiPaths){let key=storedMidiKeys.get(entry.bytes)||pendingByBytes.get(entry.bytes);if(!key){key='midi-'+crypto.randomUUID();pendingByBytes.set(entry.bytes,key);pendingBlobs.push({key,bytes:entry.bytes});}record.bytesKey=key;}return record;};const savedLists=lists.map(list=>({...list,songs:list.songs.map(encode)}));const active=savedLists.find(l=>l.id===metadata.activeListId);await new Promise((resolve,reject)=>{const tx=db.transaction('state','readwrite'),store=tx.objectStore('state');for(const item of pendingBlobs)store.put(item.bytes,item.key);store.put({...metadata,songs:active?.songs||[],lists:savedLists},'session');tx.oncomplete=()=>{for(const item of pendingBlobs)storedMidiKeys.set(item.bytes,item.key);resolve();};tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});};sessionSave=sessionSave.catch(()=>{}).then(run);return sessionSave;}
+// Commit archive records and the visible library in the same IndexedDB transaction.
+function saveSessionNow(change=null){
+ clearTimeout(saveTimer);
+ const run=async()=>{
+  if(!db)throw Error('Banco local indisponível');
+  const current=snapshotLists();
+  const lists=change?.lists??current;
+  const target=change?.target;
+  const metadata={
+   selected:target?target.songs.indexOf(currentSongEntry()):selected,config:structuredClone(config),repeat,shuffle,
+   activeListId:target?.id??activeListId,playlistName:target?.name??playlistName,
+   sortMode:target?.sortMode??sortMode,vplFilePath:target?target.vplFilePath:vplFilePath,
+   vplFolderRoot:change?.folder??vplFolderRoot,vplFolderFiles:change?.files??vplFolderFiles,
+   vplArchive:change?.archive??vplArchive
+  };
+  const pendingByBytes=new Map();
+  const encode=entry=>{
+   const record=serializeSong(entry);
+   delete record.bytes;
+   if(entry.bytes&&!entry.midiPaths){
+    let key=storedMidiKeys.get(entry.bytes)||pendingByBytes.get(entry.bytes);
+    if(!key){key='midi-'+crypto.randomUUID();pendingByBytes.set(entry.bytes,key);}
+    record.bytesKey=key;
+   }
+   return record;
+  };
+  const encodeList=list=>({...list,songs:list.songs.map(encode)});
+  const savedLists=lists.map(encodeList);
+  const active=savedLists.find(l=>l.id===metadata.activeListId);
+  const archived=(change?.writes||[]).map(({key,list})=>({key,record:encodeList(list)}));
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('state','readwrite'),store=tx.objectStore('state');
+   tx.oncomplete=resolve;
+   tx.onerror=()=>reject(tx.error);
+   tx.onabort=()=>reject(tx.error);
+   try{
+    for(const [bytes,key] of pendingByBytes)store.put(bytes,key);
+    for(const {key,record} of archived)store.put(record,key);
+    if(change?.removeKey)store.delete(change.removeKey);
+    store.put({...metadata,songs:active?.songs||[],lists:savedLists},'session');
+   }catch(error){tx.abort();reject(error);}
+  });
+  for(const [bytes,key] of pendingByBytes)storedMidiKeys.set(bytes,key);
+  if(change)applyVplChange(change);
+ };
+ sessionSave=sessionSave.catch(()=>{}).then(run);
+ return sessionSave;
+}
 async function loadPlaylistBytes(entry){
  if(entry.bytes)return entry.bytes;
  if(entry.bytesKey&&db){
