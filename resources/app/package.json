@@ -1,7 +1,7 @@
 {
   "name": "aurora-midi",
   "productName": "Aurora MIDI",
-  "version": "0.14.0",
+  "version": "0.15.2",
   "description": "Player MIDI e karaoke para Windows",
   "main": "main.cjs",
   "author": "Gabriel Simão",
@@ -19,12 +19,11 @@
     "test:v08": "node dev-tests/test-v08-transition.cjs && node dev-tests/test-v08-browser.cjs",
     "test:continuity": "node dev-tests/test-playback-continuity.cjs",
     "test:windows": "node dev-tests/test-window-stability.cjs && node dev-tests/test-window-stability-browser.cjs",
-    "test:live-keyboard": "node dev-tests/test-live-keyboard.cjs && node dev-tests/test-live-keyboard-native.cjs && node dev-tests/test-live-keyboard-browser.cjs",
-    "test:midi-input": "node dev-tests/test-midi-diagnostics.cjs && node dev-tests/test-midi-input.cjs && node dev-tests/test-midi-input-browser.cjs",
-    "test:left-hand": "node dev-tests/test-left-hand.cjs && node dev-tests/test-left-hand-browser.cjs",
-    "test:transport": "node dev-tests/test-native-transport.cjs && powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File dev-tests/test-native-timeline.ps1 && node dev-tests/test-transport-settings-browser.cjs",
+    "test:transport": "node dev-tests/test-native-transport.cjs && powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File dev-tests/test-native-timeline.ps1 && node dev-tests/test-native-health.cjs && node dev-tests/test-native-bridge.cjs && node dev-tests/test-transport-settings-browser.cjs",
+    "test:karaoke": "node dev-tests/test-karaoke-cues.cjs && node dev-tests/test-karaoke-cues-browser.cjs",
     "test:workspace": "node dev-tests/test-v013-desktop.cjs && node dev-tests/test-v013-workspace-browser.cjs",
-    "test:v014": "node dev-tests/test-v08-transition.cjs && node dev-tests/test-v014-ui.cjs"
+    "test:v014": "node dev-tests/test-v08-transition.cjs && node dev-tests/test-v014-ui.cjs",
+    "test:leve": "node dev-tests/test-vpl-large.cjs && node dev-tests/test-v04-performance.cjs && node dev-tests/test-fill-orphans.cjs && node dev-tests/test-v05-dock.cjs && node dev-tests/test-panels.cjs && node dev-tests/test-v013-desktop.cjs && node dev-tests/test-v013-workspace-browser.cjs && node dev-tests/test-v014-ui.cjs && node dev-tests/test-light-browser.cjs && node dev-tests/test-window-stability-browser.cjs && node dev-tests/test-playback-continuity.cjs && node dev-tests/test-v08-transition.cjs && node dev-tests/test-karaoke-cues.cjs && node dev-tests/test-karaoke-cues-browser.cjs"
   },
   "devDependencies": {
     "electron": "45.4.1",

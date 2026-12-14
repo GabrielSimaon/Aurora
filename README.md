@@ -2,8 +2,16 @@
 
 Player MIDI e karaokê para Windows 10/11 x64. O Aurora reúne reprodução,
 playlists, mixagem e ferramentas de acompanhamento em uma aplicação desktop
-offline. Esta versão corresponde ao pacote 0.14.0.
-Os arquivos de atualização e o histórico de versões ficam em `Atualizações/`.
+offline. Versão 0.15.2. O modo econômico entra automaticamente em máquinas com até 8 GB de RAM, até quatro processadores lógicos ou CPU Celeron. Também pode ser ativado com `--low-spec`.
+
+### Reprodução contínua
+
+A saída MIDI nativa do Windows aplica as mudanças do mixer sem recarregar
+a música. A prévia usa o sintetizador do navegador e depende da interface.
+Durante a reprodução, remover a faixa da lista ou esvaziar a lista deixa a
+música atual seguir até o fim. Abrir um backup Aurora durante a execução
+cria outra lista e preserva os ajustes em uso. Para restaurar também as
+preferências do backup, abra o arquivo com a música parada.
 
 ### Pacote portátil abaixo de 500 MB
 
@@ -17,21 +25,13 @@ para a pasta **descompactada**.
 O pacote mantém o runtime Electron, o motor MIDI, as DLLs gráficas e de áudio,
 as licenças e todas as ferramentas musicais. Inclui os idiomas pt-BR, pt-PT e
 en-US. Histórico Git, cópias de trabalho, backups, testes e ferramentas de
-desenvolvimento ficam fora da distribuição. As sete imagens PNG do Cifra Dog
-que já são usadas em WebP também ficam fora; os originais permanecem nos fontes.
+desenvolvimento ficam fora da distribuição.
 Um manifesto SHA-256 permite conferir os arquivos distribuídos.
 
 Para conferir tamanho, hashes e recursos locais do pacote sem dependências:
 `npm run test:portable -- ../../dist/AuroraMIDI_Leve --static`.
 Sem `--static`, o teste também usa Playwright para abrir o executável,
-iniciar/pausar a demonstração e abrir o monitor da mão esquerda.
-
-Validação do pacote em 25/11/2026: 330.993.881 bytes descompactados e
-150.369.684 bytes no ZIP. Integridade SHA-256, recursos offline, testes MIDI,
-mixagem, transporte e interface de karaokê/mixer passaram. O teste da interface
-usou os arquivos do pacote no Edge. A abertura nativa automatizada do Electron
-foi bloqueada pelas ACLs do ambiente Windows de execução e não foi validada;
-as proteções de sandbox do aplicativo distribuído permanecem habilitadas.
+testar a reprodução da demonstração e verificar os painéis disponíveis.
 
 > **Pacote portátil:** o repositório inclui `AuroraMIDI.exe` e os recursos do
 > runtime Electron para Windows. O executável é armazenado com Git LFS; instale
@@ -44,16 +44,20 @@ as proteções de sandbox do aplicativo distribuído permanecem habilitadas.
   presentes no arquivo.
 - Mantém playlists VPL compatíveis com o VanBasco, listas nomeadas, busca,
   filtros, ordenação, fila “Tocar a seguir” e reprodução contínua.
+  A lista rola até a última faixa e aceita VPLs com mais de 500 músicas.
+  Use **Abrir VPL** para reler uma lista atualizada e **Localizar MIDIs**
+  para procurar arquivos movidos nas subpastas da pasta escolhida.
+- Encerra notas e pedais da faixa anterior ao terminar a virada.
 - Oferece controles de velocidade e tom, repetição, reprodução aleatória,
   prévia, loop A-B e entrada rápida que ignora silêncios no início e no fim.
 - Inclui mixer de 16 canais com volume, panorâmica, mute/solo e programas
   General MIDI; permite guardar mixes e exportar uma cópia MIDI ajustada.
-- Exibe letras, teclado de piano e análise aproximada de acordes, com cifras,
+- Exibe letras e análise aproximada de acordes, com cifras,
   diagramas de violão e contagem para a próxima troca.
-- Organiza Player, Playlist, Controles, Mixer, Karaokê, Piano e Acordes em
-  painéis separados ou encaixados. Temas, layouts e ajustes são salvos localmente.
+- Organiza Player, Playlist, Controles, Mixer, Karaokê e Acordes em
+  painéis encaixados. Temas, layouts e ajustes são salvos localmente.
 - A virada MIDI conecta músicas da fila ou da playlist: estima o andamento
-  efetivo de ambas, toca uma variação de um compasso e procura a entrada do
+  efetivo de ambas, toca uma variação de dois tempos e procura a entrada do
   acompanhamento na próxima faixa. A entrada pode ser ajustada manualmente.
 
 ## Como funciona
@@ -89,7 +93,7 @@ npm start
 
 O Aurora abre como aplicação desktop. Para começar, abra um MIDI (`Ctrl+O`)
 ou importe uma lista VPL. Use os controles de transporte para reproduzir e
-pausar; os painéis de Playlist, Mixer, Karaokê, Piano e Acordes ficam
+pausar; os painéis de Playlist, Mixer, Karaokê e Acordes ficam
 disponíveis pela interface. Na Playlist, use `+` para colocar uma faixa na
 fila “Tocar a seguir”. Para uma transição, clique em **Virada** para aguardar
 o fim da faixa atual ou em **Confirmar** para iniciá-la imediatamente.
@@ -100,11 +104,11 @@ Na pasta `resources/app`:
 
 ```powershell
 npm test
-npm run test:ui
-npm run test:v08
+npm run test:leve
+npm run test:transport
 ```
 
-`test:ui` usa DOM simulado; os testes automatizados não substituem a
+Os testes automatizados usam o Edge e verificam a saída MIDI do Windows. Complete a
 verificação de áudio, janelas nativas e dispositivos MIDI em um Windows real.
 
 ## Compatibilidade e limites
@@ -121,7 +125,7 @@ verificação de áudio, janelas nativas e dispositivos MIDI em um Windows real.
 
 ## Autoria e licença
 
-Autoria indicada nos metadados do pacote: **Gabriel** (`author: Gabriel`).
+Autoria indicada nos metadados do pacote: **Gabriel Simão**.
 Conta associada ao repositório: [@GabrielSimaon](https://github.com/GabrielSimaon).
 O código do Aurora é distribuído sob a licença MIT; consulte
 [`LICENSE`](LICENSE) e `resources/app/LICENSE_AURORA.txt`.

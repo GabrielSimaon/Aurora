@@ -7,8 +7,6 @@
 #workspaceOptions details>summary{cursor:pointer;padding:9px 10px;border:0;list-style:revert}
 #workspaceOptions #dockPanelChoices{position:static;border:0;box-shadow:none;padding:0 10px;background:transparent}
 #workspaceOptions #dockPanelChoices label{display:flex;align-items:center;gap:8px;padding:7px 4px}
-#workspaceOptions #openLiveKeyboard,#workspaceOptions #openLeftHand{min-height:0;background:transparent;border:0;color:var(--text);font:inherit;justify-content:flex-start}
-#workspaceOptions #openLiveKeyboard svg{width:16px;height:16px}
 dialog.workspace-window{width:900px;max-width:94vw;max-height:90vh;background:var(--panel);color:var(--text);padding:20px;overflow:auto}
 dialog.workspace-window::backdrop{background:#08081088;backdrop-filter:none}
 .workspace-window-header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:20px}.workspace-window-header h2{font-size:20px;margin:0}

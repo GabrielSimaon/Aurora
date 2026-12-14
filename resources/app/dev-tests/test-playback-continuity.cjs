@@ -32,11 +32,32 @@ const {chromium}=require('playwright');const root=path.resolve(__dirname,'..');
  const saveStart=performance.now();config.fontSize=40;await saveSessionNow();const saveMs=performance.now()-saveStart;
  // Natural advance still follows the source playlist after browsing another one.
  nextSong(1,true);check(currentSongEntry().title==='Second'&&player.playing,'advance used browsed playlist');
- selectSong(0);await switchList('large');queueNext(0);nextSong(1,true);check(currentSongEntry().title==='Track 0','queued song from another list did not play');check(transitionTarget()?.title==='Second','fill target failed to return to source list');nextSong(1,true);check(currentSongEntry().title==='Second','queue failed to return to source list');
+ selectSong(0);await switchList('large');await preparePlaylistSong(songs[0]);queueNext(0);nextSong(1,true);check(currentSongEntry().title==='Track 0','queued song from another list did not play');check(transitionTarget()?.title==='Second','fill target failed to return to source list');nextSong(1,true);check(currentSongEntry().title==='Second','queue failed to return to source list');
  await switchList('large');const playingBefore=player.song;await playPlaylist();check(player.playing&&player.song!==playingBefore&&currentSongEntry()===songs[0],'play playlist paused the unrelated source');
  player.pause();return {firstSwitchMs,cachedSwitchMs,saveMs,librarySize:bytes.length*200,initialIndex};
  });
  console.log('PASS playback survives uncached/cached/empty playlist browsing, settings, correct mix owner and source-list advance',result);
- await page.reload();await page.waitForFunction(()=>window.auroraSessionReady);assert(await page.evaluate(()=>libraryLists.find(l=>l.id==='large').songs.every(s=>s.bytes?.length>58000)));assert.deepEqual(errors,[]);console.log('PASS split MIDI storage survives restart');
+ await page.reload();await page.waitForFunction(()=>window.auroraSessionReady);assert(await page.evaluate(async()=>{const entries=libraryLists.find(l=>l.id==='large').songs;if(!entries.every(s=>s.bytesKey))return false;await preparePlaylistSong(entries[0]);return entries[0].bytes.length>58000&&!!entries[0].parsed;}));assert.deepEqual(errors,[]);console.log('PASS split MIDI storage survives restart');
+ await page.evaluate(async()=>{
+  const demo=MidiCore.demo();
+  await newPlaylistForTest();
+  async function newPlaylistForTest(){
+   captureList();libraryLists.push({id:'still',name:'Teste',songs:[{name:'Ao vivo.mid',demo:true,bytes:demo,parsed:MidiCore.parse(demo),prefs:{}}]});
+   switchListSync('still');selectSong(0,true);
+  }
+  await new Promise(r=>setTimeout(r,50));
+  const source=player.song,resets=__resets,entry=playbackEntry;
+  await addFiles([{name:'Import.mid',size:demo.length,arrayBuffer:async()=>demo.buffer}]);
+  if(!player.playing||player.song!==source||__resets!==resets)throw Error('Import replaced a playing demo');
+  removeSong(0);
+  if(playbackEntry!==entry||!player.playing||player.song!==source||__resets!==resets)throw Error('Removing the row cut playback');
+  window.confirm=()=>true;document.getElementById('clearQueue').click();
+  const backup={type:'aurora-playlist',version:1,config:{volume:0},songs:[{name:'Outra.mid',midi:b64(demo)}]};
+  await importList({size:demo.length,text:async()=>JSON.stringify(backup)});
+  if(!player.playing||player.song!==source||__resets!==resets||!player.volume||songs[0]?.name!=='Outra.mid')throw Error('Playlist edit or backup import interrupted playback');
+  player.pause();
+ });
+ assert.deepEqual(errors,[]);
+ console.log('PASS adding MIDI, removing the active row, clearing a playlist and importing a backup preserve playback');
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

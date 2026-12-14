@@ -14,14 +14,7 @@ const runtimeFiles = [
   'LICENSE', 'LICENSE_AURORA.txt', 'LICENSES.chromium.html', 'version'
 ];
 const locales = ['en-US.pak', 'pt-BR.pak', 'pt-PT.pak'];
-// These source PNGs have WebP equivalents already used by Cifra Dog.
-// Fail if a future version starts referencing one of the omitted originals.
-const webpOnly = [
-  'brand/dog-pub', 'brand/genres-atlas', 'brand/logo-pub',
-  'taverna/covers-atlas', 'taverna/materials-atlas',
-  'taverna/pub-background', 'taverna/pub-mobile'
-].map(name => 'integrations/cifra-dog/v2/img/' + name + '.png');
-const appDirectories = new Set(['assets', 'integrations']);
+const appDirectories = new Set(['assets']);
 
 function walk(root, prefix = '') {
   return fs.readdirSync(path.join(root, prefix), {withFileTypes: true})
@@ -48,20 +41,10 @@ function build(output) {
     return !file.startsWith('tests') && !file.endsWith('.md') &&
       /\.(?:js|cjs|css|html|ps1|cs|json|txt)$/.test(file);
   });
-  const referenceTexts = applicationFiles.filter(file => /\.(?:js|cjs|css|html|json)$/.test(file))
-    .map(file => fs.readFileSync(path.join(appSource, file), 'utf8'));
-  for (const png of webpOnly) {
-    if (!fs.existsSync(path.join(appSource, png.replace(/\.png$/, '.webp')))) {
-      throw Error('Imagem WebP ausente: ' + png);
-    }
-    if (referenceTexts.some(text => text.includes(path.posix.basename(png)))) {
-      throw Error('O PNG ainda e usado pelo aplicativo: ' + png);
-    }
-  }
   const files = [
     ...runtimeFiles,
     ...locales.map(file => 'locales/' + file),
-    ...applicationFiles.filter(file => !webpOnly.includes(file)).map(file => 'resources/app/' + file)
+    ...applicationFiles.map(file => 'resources/app/' + file)
   ];
   let plannedBytes = 0;
   for (const file of files) {
@@ -88,9 +71,16 @@ function build(output) {
       'Extraia a pasta inteira e abra AuroraMIDI.exe com dois cliques.\r\n' +
       'Mantenha o executavel junto das pastas resources e locales e das DLLs.\r\n' +
       'Nao precisa instalar Node.js, npm ou baixar componentes para tocar MIDI.\r\n' +
-      'Inclui o audio nativo do Windows, karaoke, mixer, acordes, teclado ao vivo e Cifra Dog.\r\n' +
+      'Copie seus VPLs de uma vez para Documentos\\Aurora MIDI\\Playlists.\r\n' +
+      'No painel Playlist, use Atualizar VPLs para mostrar arquivos adicionados com o Aurora aberto.\r\n' +
+      'Use Abrir VPL para reler a lista. Se moveu as musicas, use Localizar MIDIs e indique a pasta principal.\r\n' +
+      'Inclui o audio nativo do Windows, karaoke, mixer, playlists e acordes de violao.\r\n' +
+      'Com ate 8 GB de RAM ou ate 4 processadores logicos, o modo economico e automatico.\r\n' +
+      'Para reduzir o trabalho visual, feche os paineis que nao usa ou amplie o karaoke.\r\n' +
+      'Para tocar com o relogio independente da interface, mantenha a saida MIDI do Windows.\r\n' +
+      'Para interromper a musica, use Pausar ou Parar. Limpar a playlist preserva a faixa em curso.\r\n' +
       'Os timbres MIDI e o motor de audio sao os mesmos da versao original.\r\n' +
-      'Nao inclui historico Git, backups, testes nem imagens PNG duplicadas.\r\n' +
+      'Nao inclui historico Git, backups, testes nem ferramentas de desenvolvimento.\r\n' +
       'Recursos de idioma do runtime: portugues do Brasil/Portugal e ingles.\r\n');
     const manifest = walk(staging).map(file => {
       const bytes = fs.readFileSync(path.join(staging, file));

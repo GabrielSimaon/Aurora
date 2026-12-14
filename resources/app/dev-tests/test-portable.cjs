@@ -26,7 +26,7 @@ const {build} = require('../dev-tools/build-portable.cjs');
   assert.throws(() => build(path.resolve(__dirname, '..')), /fontes/);
   assert.throws(() => build(root), /ja existe/);
 
-  // All local styles/scripts/images and Cifra Dog offline cache entries must survive packaging.
+  // All local styles/scripts/images  must survive packaging.
   function walk(dir) {
     return fs.readdirSync(dir, {withFileTypes: true}).flatMap(e =>
       e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
@@ -40,16 +40,11 @@ const {build} = require('../dev-tools/build-portable.cjs');
       assert(fs.existsSync(target), file + ' references missing ' + ref);
     }
   }
-  const cifraRoot = path.join(appRoot, 'integrations/cifra-dog/v2');
-  const sw = fs.readFileSync(path.join(cifraRoot, 'sw.js'), 'utf8');
-  const cacheList = sw.match(/const ARQUIVOS = \[([\s\S]*?)\];/)[1];
-  for (const match of cacheList.matchAll(/'(\.\/[^']*)'/g)) {
-    assert(fs.existsSync(path.resolve(cifraRoot, match[1])), 'Offline asset: ' + match[1]);
-  }
+  assert(!manifest.files.some(({file})=>/cifra-dog|live-keyboard|midi-input|native-midi-client|left-hand/.test(file)));
   const core = require(path.join(appRoot, 'midi-core.js'));
   const song = core.parse(core.demo());
   assert(song.notes.length > 0);
-  console.log('PASS production manifest hashes, <500 MB, builder path protection, local assets and Cifra Dog offline assets');
+  console.log('PASS production manifest hashes, <500 MB, builder path protection, local assets and removed modules absent');
   if (process.argv.includes('--static')) return;
 
   const {_electron} = require('playwright');
@@ -65,6 +60,7 @@ const {build} = require('../dev-tools/build-portable.cjs');
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.waitForFunction(() => window.auroraSessionReady && dockWorkspace.active);
+    await page.waitForFunction(() => player.native && nativeState.ready, null, {timeout: 20000}).catch(async error=>{console.error(await page.evaluate(()=>desktop.getState()));throw error;});
     const state = await page.evaluate(async () => {
       // Keep the real user library and playback preferences untouched.
       const song = MidiCore.parse(MidiCore.demo());
@@ -75,16 +71,52 @@ const {build} = require('../dev-tools/build-portable.cjs');
         native: await window.desktop.getState()};
     });
     assert(state.playing);
+    assert(state.native.ready, state.native.status);
+    assert(await page.evaluate(()=>player.native && !player.forcePreview && player.nativeTimelineRunning));
     assert(state.notes > 0);
-    assert(state.frames >= 5, 'Embedded workspace panels must load.');
+    assert(state.frames >= 4, 'Embedded workspace panels must load.');
     await page.waitForTimeout(800);
     assert(await page.evaluate(() => player.position > 0), 'Transport must advance.');
-    const keyboardOpened = electron.waitForEvent('window', {timeout: 10000});
-    await page.evaluate(() => {player.pause(); window.desktop.openLiveKeyboard(true);});
-    await keyboardOpened;
+    const live=await page.evaluate(async()=>{
+      const song=player.song, before=player.position, recovery=nativeState.transportRecovery;
+      for(let i=0;i<80;i++)player.setVolume(.5+(i%30)/100);
+      player.setProgram(song.channels[0].id,24);
+      player.setSpeed(1.1);
+      const until=performance.now()+1700;
+      while(performance.now()<until){}
+      await new Promise(resolve=>setTimeout(resolve,350));
+      return player.liveMix&&player.song===song&&player.nativeTimelineRunning&&player.native&&player.position>before+1.8&&
+        nativeState.transportRecovery===recovery&&nativeState.timelineAvailable;
+    });
+    assert(live,'the native queue must stay active across mixer changes and a blocked renderer');
+    const switched=await page.evaluate(async()=>{
+      const old=player.song;
+      const next=MidiCore.parse(MidiCore.demo());
+      let released=false;
+      const finished=new Promise(resolve=>{
+        const ok=player.startFill(()=>{
+          released=player.activeNotes.size===0&&player.inTransition;
+          player.load(next,{}, {deferSeek:true,preservePlaying:true,transition:true});
+          player.play({transition:true,firstNote:true}).then(resolve);
+        },{plan:{duration:.35,hits:[{at:0,note:38,velocity:60}]}});
+        if(!ok)resolve();
+      });
+      await Promise.race([finished,new Promise(resolve=>setTimeout(resolve,2000))]);
+      await new Promise(resolve=>setTimeout(resolve,250));
+      return released&&old!==player.song&&next===player.song&&player.playing&&player.position>0&&player.nativeTimelineRunning;
+    });
+    assert(switched,'the native queue must resume after releasing all voices at the transition');
+    console.log('PASS packaged native player releases old notes and advances the next song after a fill');
+    const removed = await page.evaluate(() => {
+      player.pause();
+      return !player.playing && !desktop.openLiveKeyboard && !desktop.openCifraDog &&
+        !desktop.getMidiInputState && !DockLayout.ids.includes('piano') &&
+        !document.querySelector('#openCifraDog,#openLeftHand,#openLiveKeyboard,#roll,#chordPiano,#pianoView');
+    });
+    assert(removed);
     assert.deepEqual(errors, []);
-    console.log('PASS packaged Electron starts, docked panels load, demo plays/advances/pauses and left-hand keyboard opens');
-    console.log(JSON.stringify({bytes, MB: +(bytes / 1e6).toFixed(2), native: state.native}));
+    console.log('PASS packaged Electron starts, docked panels load, demo plays/advances/pauses and unused tools are absent');
+    console.log(JSON.stringify({bytes, MB: +(bytes / 1e6).toFixed(2), nativeReady: state.native.ready, lowSpec: state.native.lowSpec}));
   } finally {
     await electron?.close();
     // Profile is temporary and isolated by --user-data-dir.

@@ -43,6 +43,24 @@ const noteOff=(sec,note,ch=0)=>({type:'channel',kind:8,ch,status:128|ch,data:[no
 const cc=(sec,ctrl,val,ch=0)=>({type:'channel',kind:11,ch,status:176|ch,data:[ctrl,val],sec});
 const nextSong=()=>makeSong([noteOn(0,72)],[{ch:0,note:72,start:0,end:1,sustainEnd:1,velocity:100}],2,[0]);
 
+// A fading preview voice may already be absent from the pressed key map.
+{
+ const {p}=createHarness();
+ p.forcePreview=true;
+ let stopped=0;
+ const param={setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){},exponentialRampToValueAtTime(){}};
+ p.context={currentTime:1,createOscillator:()=>({frequency:param,detune:param,connect(){},start(){},stop(t){if(t===undefined)stopped++;}}),createGain:()=>({gain:param,connect(){}})};
+ p.preview([144,60,100]);p.preview([128,60,0]);
+ p.preview([176,64,127]);p.preview([144,61,100]);p.preview([128,61,0]);
+ p.preview([153,36,100]);
+ assert.equal(p.previewOscillators.size,3);
+ p.releaseForTransition();
+ assert.equal(stopped,3);
+ assert.equal(p.previewSustain[0],false);
+ assert.equal(p.previewVoices.size,0);
+ assert.equal(p.previewOscillators.size,0);
+}
+
 // (a) Boundary: note-off 4 ms after the fill limit must still be released.
 {
  const h=createHarness();
@@ -70,7 +88,7 @@ const nextSong=()=>makeSong([noteOn(0,72)],[{ch:0,note:72,start:0,end:1,sustainE
  assert(noteOnIdx>=0&&noteOffIdx>noteOnIdx,'boundary note 60 must receive note-off after note-on');
 }
 
-// (b) End-of-song transition without carryTails (remaining < 0.08 s) must release active voices.
+// (b) Direct end-of-song transition (remaining < 0.08 s) must release active voices.
 {
  const h=createHarness();
  const song=makeSong(
@@ -115,7 +133,7 @@ const nextSong=()=>makeSong([noteOn(0,72)],[{ch:0,note:72,start:0,end:1,sustainE
  assert(h.log.some(m=>m[0]===128&&m[1]===67),'note 67 whose Note Off was ahead of stopped native clock must still receive Note Off');
  assert(h.log.some(m=>m[0]===128&&m[1]===62),'overrun attack 62 must also receive Note Off on direct transition');
 
- // 2) Full fill with native overrun + tail preservation:
+ // 2) Full fill with native overrun:
  const h2=createHarness();
  h2.p.nativeTimelineAvailable=true;
  h2.p.load(song);
@@ -134,9 +152,12 @@ const nextSong=()=>makeSong([noteOn(0,72)],[{ch:0,note:72,start:0,end:1,sustainE
  while(h2.p.fill)h2.advance(8);
  assert(doneCalled);
  assert(h2.log.some(m=>m[0]===128&&m[1]===65),'non-tail overrun note 65 must be released on transition seek');
- assert(!h2.log.some(m=>m[0]===128&&m[1]===62),'carried tail note 62 must NOT be cut early');
+ const off=h2.log.findIndex(m=>m[0]===128&&m[1]===62);
+ const attack=h2.log.findIndex(m=>m[0]===144&&m[1]===72);
+ assert(off>=0&&attack>off,'overrun voice must end before the next attack');
+ assert(h2.log.slice(off,attack).some(m=>m[0]===176&&m[1]===120),'all sound off before new attack');
  for(let i=0;i<140;i++)h2.advance(8);
- assert(h2.log.some(m=>m[0]===128&&m[1]===62),'carried tail note 62 must be released after tail expires');
+ assert.equal(h2.log.filter(m=>m[0]===128&&m[1]===62).length,1,'no delayed release into next song');
 }
 
 // (d) Cross-playlist channel mismatch: Song 1 sustains on ch 4, Song 2 only uses ch 0 -> ch 4 must get CC64=0 & CC123=0.
@@ -168,19 +189,18 @@ const nextSong=()=>makeSong([noteOn(0,72)],[{ch:0,note:72,start:0,end:1,sustainE
   h.p.play({startAt:0,transition:true});
  },{plan:{duration:0.5,hits:[]}});
  while(h.p.fill)h.advance(8);
- assert.equal(h.p.tails.length,1,'note 60 carried into Song 2');
- h.log.length=0;
+ assert(h.log.some(m=>m[0]===128&&m[1]===60),'old note released right at the boundary');
  for(let i=0;i<70;i++)h.advance(8); // ~560 ms into Song 2: hits 0.1 NoteOn and 0.4 NoteOff
- const ev60=h.log.filter(m=>(m[0]===144||m[0]===128)&&m[1]===60);
+ const ev60=h.log.filter(m=>(m[0]===144||m[0]===128)&&m[1]===60).slice(1);
  // Expected order: [128,60,0] (tail release before re-attack), [144,60,95] (Song 2 attack), [128,60,0] (Song 2 release!)
  assert.equal(ev60.length,3,'tail must release before Song 2 re-attack, and Song 2 Note Off must not be swallowed');
  assert.equal(ev60[0][0],128);
  assert.equal(ev60[1][0],144);
  assert.equal(ev60[2][0],128);
- assert.equal(h.p.tails.length,0);
+ assert.equal(h.p.activeNotes.size,0);
 }
 
-// (f) Unclosed note in Song 1 (end = 240 s) triggered mid-song must be capped to <= 5 s tail, never infinite!
+// (f) Unclosed note in Song 1 (end = 240 s) triggered mid-song must stop at the boundary, without waiting for a timeout.
 {
  const h=createHarness();
  const song1=makeSong([noteOn(0.1,55,100,0)],[{ch:0,note:55,start:0.1,end:240,sustainEnd:240,velocity:100}],240,[0]);
@@ -194,11 +214,12 @@ const nextSong=()=>makeSong([noteOn(0,72)],[{ch:0,note:72,start:0,end:1,sustainE
   h.p.play({startAt:0,transition:true});
  },{plan:{duration:0.5,hits:[]}});
  while(h.p.fill)h.advance(8);
- assert.equal(h.p.tails.length,1);
+ const off=h.log.findIndex(m=>m[0]===128&&m[1]===55);
+ const attack=h.log.findIndex(m=>m[0]===144&&m[1]===72);
+ assert(off>=0&&off<attack,'unclosed note crosses the track boundary');
  h.log.length=0;
- for(let i=0;i<650;i++)h.advance(8); // 5.2 s into 10 s song -> capped tail must have expired and released!
- assert.equal(h.p.tails.length,0,'unclosed MIDI note tail must expire within 5 s');
- assert(h.log.some(m=>m[0]===128&&m[1]===55),'capped tail must send Note Off');
+ for(let i=0;i<650;i++)h.advance(8);
+ assert(!h.log.some(m=>m[0]===128&&m[1]===55),'a late Note Off could cut the new track');
 }
 
 // (g) Global queue across ALL playlists + unqueueAt from another playlist + synchronous cross-playlist nextSong!
@@ -228,12 +249,12 @@ const nextSong=()=>makeSong([noteOn(0,72)],[{ch:0,note:72,start:0,end:1,sustainE
   config:{encoding:'auto',repeatAll:false,fastTransitions:true,autoplay:true,scan:false,theme:'mint',color:'#8df0cc'},
   playbackEntry:songA1,playbackListId:'list-a',
   currentSongEntry(){return this.playbackEntry?.parsed===this.player.song?this.playbackEntry:this.songs[this.selected];},
-  prefsCurrent(){},persist(){},saveSessionNow:async()=>{},
+  prefsCurrent(){},persist(){},saveSessionNow:async()=>{},cancelSongSelection(){},addEventListener(){},
   renderSong(){},renderQueue(){},renderMixer(){},renderInspector(){},paint(){},lastLyric:'',
   selectSong(i,play=false,opts={}){const s=uiCtx.songs[i];if(!s?.parsed)return;uiCtx.selected=i;uiCtx.playbackEntry=s;uiCtx.playbackListId=uiCtx.activeListId;h.p.load(s.parsed,s.prefs,{deferSeek:play,preservePlaying:play,transition:!!opts.transition});if(play)h.p.play(opts);},
   nextSong(){},removeSong(){},addFiles:async()=>{},openSettings(){},applyConfig(){},
   MidiCore,PlaylistCore,TransitionCore,MixerCore:{original:()=>true,equal:()=>true,originalPrograms:()=>[],recommendations:()=>[]},
-  parseMidiAsync:async b=>MidiCore.parse(b),
+  parseMidiAsync:async b=>MidiCore.parse(b),preparePlaylistSong:async entry=>entry.parsed,
   structuredClone,WeakMap,Set,Map,Uint8Array,Number,String,Math,Object,Array,Promise, CustomEvent,
   document:{createElement:()=>stubEl(),body:stubEl(),documentElement:stubEl(),querySelector:$,querySelectorAll:()=>[]},
   window:{desktop:{panelFrame(){}},fillConfirmation:null},
@@ -281,4 +302,4 @@ const nextSong=()=>makeSong([noteOn(0,72)],[{ch:0,note:72,start:0,end:1,sustainE
  `,uiCtx);
 }
 
-console.log('PASS fill boundary, direct transition seek, native overrun safety, cross-playlist channel cleanup, tail re-attack, tail cap, and global cross-playlist queue');
+console.log('PASS fill boundary, direct transition seek, native overrun safety, cross-playlist channel cleanup, same-pitch re-attack, immediate cleanup, and global cross-playlist queue');

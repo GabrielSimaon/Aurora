@@ -5,7 +5,6 @@
 .dock-player-content{container-type:inline-size}.docked-workspace .playback{flex-wrap:wrap;justify-content:center}.docked-workspace #windowDock{min-width:0}.docked-workspace #windowDock button{min-width:38px}.docked-workspace #compactHeader{flex-wrap:wrap;gap:5px}
 @container(max-width:420px){.docked-workspace #compactHeader{align-items:stretch}.docked-workspace .compact-brand{flex-basis:100%}.docked-workspace #compactHeader>div:last-child{justify-content:flex-end}.docked-workspace .compact-brand span{display:none}.docked-workspace #windowDock{flex-wrap:wrap}.docked-workspace #windowDock button{flex:1 1 28%;height:27px}.docked-workspace .playback .icon-button{width:22px}.docked-workspace .play-button{width:36px;height:36px}.docked-workspace .fill-button{font-size:9px}}
 
-#dockToolbar #dockQuit{color:#d32f40;border:1px solid #d67b84;background:transparent;white-space:nowrap}#dockToolbar #dockQuit:hover{background:#c72e3c;color:#fff}[data-theme=light] #dockToolbar #dockQuit{color:#ac2232;border-color:#d67b84}
-
-#dockToolbar #openLiveKeyboard{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;min-height:38px;font-size:12px;font-weight:600;border-color:#5d947a;color:#b9edd0;background:#244a38;flex-shrink:0}#openLiveKeyboard svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.4}#dockToolbar #openLiveKeyboard:hover{background:#326048}@media(max-width:850px){#dockToolbar #openLiveKeyboard{font-size:11px;padding:7px 9px;min-height:34px}}
-#dockToolbar{flex-wrap:wrap}#dockToolbar #openLeftHand{min-height:38px;padding:9px 13px;font-size:12px;font-weight:600;border-color:#6aa87e;background:#2b573b;color:#c7f4d1;flex-shrink:0}#dockToolbar #openLeftHand:hover{background:#397047}
+#dockToolbar #dockQuit{color:#d32f40;border:1px solid #d67b84;background:transparent;white-space:nowrap}#dockToolbar #dockQuit:hover{background:#c72e3c;color:#fff}[data-theme=light] #dockToolbar #dockQuit{color:#ac2232;border-color:#d67b84}@media(max-width:850px){}
+#dockToolbar{flex-wrap:wrap}
+.dock-tile:not(.dock-maximized){contain:layout style paint}.dock-tile.dock-maximized{contain:layout style}
